@@ -21,9 +21,9 @@ This is the project skeleton. The whole photo flow runs, but several parts retur
 | API, database, photo storage, trip tokens | Working |
 | Photo position from the GPS track | Working |
 | Report text and channel choice | Working, but no channel is verified yet |
-| Pothole detection (`ai/detector.py`) | **Placeholder**: always the same box |
+| Pothole detection (`ai/detector.py`) | Works with our own YOLO11n model. Small and distant potholes are often missed |
 | Grouping (`ai/grouping.py`) | Photo mode works. Video mode is a **placeholder** |
-| Severity (`ai/severity.py`) | **Placeholder**: always "moderate" |
+| Severity (`ai/severity.py`) | Works with Gemini Flash-Lite. Agreement with people is **not measured yet** |
 | Road authority and road name (`authority/road_authority.py`) | **Placeholder**: not based on road data |
 | Web app (`web/`) | API client and a status page only |
 | Accuracy | **Not measured yet** |
@@ -59,7 +59,7 @@ Then open:
 - <http://127.0.0.1:8000> for the web page
 - <http://127.0.0.1:8000/docs> for the API documentation
 
-No API key is needed yet.
+The app runs without an API key, but then it suggests no severity. To get suggestions, put a [Google AI Studio](https://aistudio.google.com/apikey) key in `.env`.
 
 ### Check that it works
 
@@ -100,8 +100,8 @@ tests/        automated tests
 
 - Only the person who made a trip can open its full photos.
 - The public map shows a small crop around each confirmed pothole, its location and its authority.
-- When severity suggestions are added, only that crop will be sent to the LLM. Google may use content sent through the free Gemini tier to improve its products.
+- Only that crop is sent to the LLM, to suggest a severity. Google may use content sent through the free Gemini tier to improve its products.
 
 ## License
 
-[AGPL-3.0](LICENSE). The planned detector is YOLO11 by Ultralytics, which uses the same license.
+[AGPL-3.0](LICENSE). The detector is YOLO11 by Ultralytics, which uses the same license.
