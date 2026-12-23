@@ -1,0 +1,53 @@
+{
+  "fallback": "sp4n_lapor",
+  "authorities": {
+    "dki_bina_marga": ["dki_hotline", "jaki"],
+    "national_pu": ["sp4n_lapor"],
+    "west_java_pu": ["teman_jabar"],
+    "depok_pu": ["sp4n_lapor"],
+    "bekasi_pu": ["sp4n_lapor"]
+  },
+  "channels": {
+    "sp4n_lapor": {
+      "name": "SP4N-LAPOR",
+      "type": "website",
+      "contact": "https://www.lapor.go.id",
+      "guide": [
+        "Copy the report text and save the photo.",
+        "Open www.lapor.go.id and start a new report.",
+        "Paste the text, attach the photo and submit.",
+        "Come back here and enter your ticket number."
+      ],
+      "source": "https://www.lapor.go.id",
+      "checked_on": null,
+      "verified": false
+    },
+    "dki_hotline": {
+      "name": "Dinas Bina Marga DKI Jakarta hotline",
+      "type": "phone",
+      "contact": "021-3844444",
+      "guide": [],
+      "source": "https://www.beritajakarta.id/en/read/61700/reporting-potholes-just-got-easier-with-jakartas-new-hotline",
+      "checked_on": null,
+      "verified": false
+    },
+    "jaki": {
+      "name": "JAKI",
+      "type": "app",
+      "contact": null,
+      "guide": [],
+      "source": null,
+      "checked_on": null,
+      "verified": false
+    },
+    "teman_jabar": {
+      "name": "Teman Jabar",
+      "type": "website",
+      "contact": "https://temanjabar.jabarprov.go.id",
+      "guide": [],
+      "source": null,
+      "checked_on": null,
+      "verified": false
+    }
+  }
+}

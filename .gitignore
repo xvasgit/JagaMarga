@@ -1,0 +1,33 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Runtime data: database, uploaded photos, crops
+/data/
+*.db
+*.db-shm
+*.db-wal
+
+# Raw road data. Its licence is not stated, so commit the download script only.
+/authority/data/*
+!/authority/data/README.md
+/gis/
+
+# Training data and heavy weights. Only ai/models/best.onnx is committed.
+/datasets/
+/runs/
+*.pt
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,11 @@
+fastapi==0.168.4
+pillow==13.0.0
+pydantic==2.14.4
+python-dotenv==1.2.4
+python-multipart==0.0.37
+uvicorn==0.58.0
+
+# Add these, pinned, together with the code that needs them:
+#   onnxruntime   ai/detector.py
+#   google-genai  ai/severity.py
+#   shapely       authority/road_authority.py and scripts/fetch_roads.py

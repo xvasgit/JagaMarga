@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>JagaMarga</title>
+    <link rel="icon" href="data:," />
+    <style>
+      body { font: 1rem/1.5 system-ui, sans-serif; max-width: 36rem; margin: 2rem auto; padding: 0 1rem; }
+    </style>
+  </head>
+  <body>
+    <h1>JagaMarga</h1>
+    <p>The web app is not built yet. This page only checks that the server works.</p>
+    <p id="status" role="status">Checking the API…</p>
+    <p><a href="/docs">API documentation</a></p>
+    <script type="module">
+      import { getMap } from "./api.js";
+
+      const status = document.getElementById("status");
+      try {
+        const spots = await getMap();
+        status.textContent = `API is running. Confirmed spots on the map: ${spots.length}.`;
+      } catch (error) {
+        status.textContent = `API check failed: ${error.message}`;
+      }
+    </script>
+  </body>
+</html>
