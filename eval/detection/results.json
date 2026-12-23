@@ -1,0 +1,52 @@
+{
+  "confidence": 0.25,
+  "ms_per_photo": 32,
+  "found": [
+    "test/Damaged_Road/000130",
+    "train/Damaged_Road/000036",
+    "train/Damaged_Road/000081",
+    "train/Damaged_Road/000202",
+    "train/Damaged_Road/000239",
+    "train/Damaged_Road/000255",
+    "train/Damaged_Road/000305",
+    "train/Damaged_Road/000497",
+    "train/Damaged_Road/000509",
+    "train/Damaged_Road/000560",
+    "train/Damaged_Road/000644",
+    "val/Damaged_Road/000260",
+    "val/Damaged_Road/000522",
+    "val/Damaged_Road/000608"
+  ],
+  "missed": [
+    "train/Damaged_Road/000054",
+    "train/Damaged_Road/000060",
+    "train/Damaged_Road/000070",
+    "train/Damaged_Road/000218",
+    "train/Damaged_Road/000335",
+    "train/Damaged_Road/000342",
+    "train/Damaged_Road/000442",
+    "train/Damaged_Road/000470",
+    "train/Damaged_Road/000575",
+    "train/Damaged_Road/000632",
+    "train/Normal_Road/000322",
+    "train/Normal_Road/000645",
+    "val/Damaged_Road/000400"
+  ],
+  "wrongly_marked": [
+    "train/Damaged_Road/000389",
+    "train/Normal_Road/000329",
+    "val/Damaged_Road/000140"
+  ],
+  "rightly_empty": [
+    "test/Damaged_Road/000208",
+    "train/Damaged_Road/000379",
+    "train/Damaged_Road/000586",
+    "train/Normal_Road/000036",
+    "train/Normal_Road/000051",
+    "train/Normal_Road/000386",
+    "train/Normal_Road/000431",
+    "train/Normal_Road/000533",
+    "train/Normal_Road/000596",
+    "train/Normal_Road/000622"
+  ]
+}

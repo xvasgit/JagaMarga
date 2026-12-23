@@ -1,0 +1,164 @@
+[
+  {
+    "photo": "test/Damaged_Road/000130",
+    "person": "minor",
+    "ai": "minor",
+    "description": "Terdapat kerusakan permukaan jalan yang berlubang dan mengelupas."
+  },
+  {
+    "photo": "train/Damaged_Road/000036",
+    "person": "minor",
+    "ai": "moderate",
+    "description": "Terdapat lubang di jalan aspal yang terisi genangan air cokelat."
+  },
+  {
+    "photo": "train/Damaged_Road/000054",
+    "person": "moderate",
+    "ai": "moderate",
+    "description": "Ada kerusakan jalan yang berlubang di permukaan aspal."
+  },
+  {
+    "photo": "train/Damaged_Road/000060",
+    "person": "severe",
+    "ai": "moderate",
+    "description": "Permukaan jalan mengalami kerusakan berupa lubang dan material aspal yang terkelupas."
+  },
+  {
+    "photo": "train/Damaged_Road/000070",
+    "person": "severe",
+    "ai": "moderate",
+    "description": "Terlihat kerusakan jalan berupa lubang dengan permukaan aspal yang terkelupas dan dipenuhi kerikil."
+  },
+  {
+    "photo": "train/Damaged_Road/000081",
+    "person": "severe",
+    "ai": "moderate",
+    "description": "Permukaan jalan berlubang dengan aspal yang terkelupas dan retak."
+  },
+  {
+    "photo": "train/Damaged_Road/000202",
+    "person": "moderate",
+    "ai": "moderate",
+    "description": "Terdapat lubang pada permukaan jalan beraspal yang digenangi air."
+  },
+  {
+    "photo": "train/Damaged_Road/000218",
+    "person": "minor",
+    "ai": "moderate",
+    "description": "Terdapat lubang di jalan yang tergenang air dan dipenuhi sampah."
+  },
+  {
+    "photo": "train/Damaged_Road/000239",
+    "person": "minor",
+    "ai": "minor",
+    "description": "Terdapat lubang di permukaan jalan yang tergenang air."
+  },
+  {
+    "photo": "train/Damaged_Road/000255",
+    "person": "moderate",
+    "ai": "moderate",
+    "description": "Permukaan jalan berlubang dengan genangan air kecil dan retakan di sekitarnya."
+  },
+  {
+    "photo": "train/Damaged_Road/000305",
+    "person": "minor",
+    "ai": "severe",
+    "description": "Permukaan jalan mengalami kerusakan parah dengan retakan dan lubang yang memanjang."
+  },
+  {
+    "photo": "train/Damaged_Road/000335",
+    "person": "minor",
+    "ai": "moderate",
+    "description": "Terlihat lubang pada permukaan jalan beraspal."
+  },
+  {
+    "photo": "train/Damaged_Road/000342",
+    "person": "minor",
+    "ai": "minor",
+    "description": "Terdapat lubang pada permukaan jalan yang aspalnya telah terkelupas."
+  },
+  {
+    "photo": "train/Damaged_Road/000442",
+    "person": "minor",
+    "ai": "severe",
+    "description": "Permukaan jalan mengalami kerusakan parah dengan retak-retak yang luas dan lubang yang terbentuk."
+  },
+  {
+    "photo": "train/Damaged_Road/000470",
+    "person": "minor",
+    "ai": null,
+    "description": null
+  },
+  {
+    "photo": "train/Damaged_Road/000497",
+    "person": "moderate",
+    "ai": "severe",
+    "description": "Permukaan jalan mengalami kerusakan parah dengan aspal yang terkelupas dan retak-retak di berbagai bagian."
+  },
+  {
+    "photo": "train/Damaged_Road/000509",
+    "person": "minor",
+    "ai": "minor",
+    "description": "Terdapat lubang di permukaan jalan aspal yang memperlihatkan lapisan bawah."
+  },
+  {
+    "photo": "train/Damaged_Road/000560",
+    "person": "minor",
+    "ai": "moderate",
+    "description": "Terdapat lubang pada permukaan jalan yang berbatu."
+  },
+  {
+    "photo": "train/Damaged_Road/000575",
+    "person": "moderate",
+    "ai": "moderate",
+    "description": "Terdapat genangan air pada permukaan jalan yang rusak dan berlubang."
+  },
+  {
+    "photo": "train/Damaged_Road/000632",
+    "person": "minor",
+    "ai": "minor",
+    "description": "Terdapat retakan memanjang dan kerusakan pada permukaan jalan aspal."
+  },
+  {
+    "photo": "train/Damaged_Road/000644",
+    "person": "minor",
+    "ai": "minor",
+    "description": "Terdapat lubang kecil pada permukaan jalan."
+  },
+  {
+    "photo": "train/Normal_Road/000322",
+    "person": "minor",
+    "ai": "moderate",
+    "description": "Terdapat lubang di permukaan jalan berbatu."
+  },
+  {
+    "photo": "train/Normal_Road/000645",
+    "person": "minor",
+    "ai": "minor",
+    "description": "Terdapat kerusakan permukaan jalan berupa lubang kecil."
+  },
+  {
+    "photo": "val/Damaged_Road/000260",
+    "person": "minor",
+    "ai": "moderate",
+    "description": "Permukaan jalan mengalami kerusakan berupa lubang yang cukup dalam dengan tumpukan batuan lepas di dalamnya."
+  },
+  {
+    "photo": "val/Damaged_Road/000400",
+    "person": "minor",
+    "ai": "moderate",
+    "description": "Terdapat lubang pada permukaan jalan yang berisi genangan air."
+  },
+  {
+    "photo": "val/Damaged_Road/000522",
+    "person": "minor",
+    "ai": "minor",
+    "description": "Terdapat lubang kecil pada permukaan jalan."
+  },
+  {
+    "photo": "val/Damaged_Road/000608",
+    "person": "moderate",
+    "ai": "minor",
+    "description": "terdapat kerusakan jalan berlubang di permukaan aspal"
+  }
+]
