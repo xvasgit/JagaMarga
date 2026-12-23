@@ -21,7 +21,7 @@ This is the project skeleton. The whole photo flow runs, but several parts retur
 | API, database, photo storage, trip tokens | Working |
 | Photo position from the GPS track | Working |
 | Report text and channel choice | Working, but no channel is verified yet |
-| Pothole detection (`ai/detector.py`) | **Placeholder**: always the same box |
+| Pothole detection (`ai/detector.py`) | Works with our own YOLO11n model. Small and distant potholes are often missed |
 | Grouping (`ai/grouping.py`) | Photo mode works. Video mode is a **placeholder** |
 | Severity (`ai/severity.py`) | Works with Gemini Flash-Lite. Agreement with people is **not measured yet** |
 | Road authority and road name (`authority/road_authority.py`) | **Placeholder**: not based on road data |
@@ -104,4 +104,4 @@ tests/        automated tests
 
 ## License
 
-[AGPL-3.0](LICENSE). The planned detector is YOLO11 by Ultralytics, which uses the same license.
+[AGPL-3.0](LICENSE). The detector is YOLO11 by Ultralytics, which uses the same license.
