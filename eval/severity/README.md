@@ -16,6 +16,8 @@ The same 27 potholes were rated by the AI once and by one person twice, 8 hours 
 - **So this test cannot show that the AI is good at it.** Always answering "minor" would have matched the first ratings 18 times, and always answering "moderate" the second ratings 19 times.
 - **The severity in a report is an estimate.** The app calls it that, and the user confirms or changes every suggestion.
 
+Three other team members also rated the potholes that they [marked in the same photos](../detection/README.md#three-more-people). Where two of the four people both saw a pothole, they chose the same severity on 8 of 25 to 19 of 29 photos, depending on the pair. They did not always mark the same pothole. The AI rated only the potholes in Arif's key, so we do not compare it with the other three.
+
 The AI against the first ratings:
 
 | Person \ AI | minor | moderate | severe | no answer |
@@ -54,4 +56,4 @@ To run it again, with `GEMINI_API_KEY` in `.env` and the IROSCD ZIP in `datasets
 python -m eval.severity.evaluate
 ```
 
-**Limits.** The plan was two people. We had one, twice, and he had seen part of the results before the second time. The person saw the whole photo, but the AI sees only the crop, so it cannot tell how much of the lane is damaged.
+**Limits.** The plan was two people who rate the same potholes. We had one, twice, and he had seen part of the results before the second time. The person saw the whole photo, but the AI sees only the crop, so it cannot tell how much of the lane is damaged.

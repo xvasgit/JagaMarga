@@ -32,7 +32,29 @@ To run it again, put the IROSCD ZIP in `datasets/` and run this from the repo ro
 python -m eval.detection.evaluate test
 ```
 
-**Limits.** One person made the key. Only the main pothole in a photo is checked, so other boxes in the same photo count neither for nor against the model. We looked at the missed potholes before we trained the next model, so later models may score slightly too well here.
+**Limits.** One person made the key for the official result. Only the main pothole in a photo is checked, so other boxes in the same photo count neither for nor against the model. We looked at the missed potholes before we trained the next model, so later models may score slightly too well here.
+
+## Three more people
+
+Three other team members marked the same 40 photos on a page that hid the model's boxes. The model, its confidence and the overlap of 0.5 stayed the same. The official result stays the one from Arif's key, whatever came out here.
+
+| Person | Main pothole found | Wrong box | No box at all, although the person saw a pothole | Center of a box inside the mark (by chance) | Typical mark, share of the photo |
+|---|---|---|---|---|---|
+| Arif | 14 of 27 | 3 of 13 | 8 of 27 | 15 (1.6) | 1.2% |
+| A | 0 of 31 | 2 of 9 | 11 of 31 | 16 (10.2) | 12.4% |
+| B | 6 of 26 | 4 of 14 | 8 of 26 | 15 (4.4) | 4.5% |
+| C | 0 of 31 | 3 of 9 | 12 of 31 | 17 (11.4) | 20.9% |
+
+- **The low numbers for A and C mostly show how they marked, not how the model did.** They drew a wide area around the damage. A box that fits one pothole cannot cover half of such an area. Our page did not ask for a tight box, which was our mistake.
+- **For every person, the model gave no box at all on 30% to 39% of the photos with a pothole.** This number does not depend on how the mark was drawn, so it is the clearest sign of what the model misses.
+- **The center of a box** is a looser check that we added after we saw these results. "By chance" is the average when every photo gets the model's boxes from another photo. For A and C, wide marks explain most of the hits, so their numbers say little.
+- **People do not always agree that there is a pothole.** Two people gave the same answer on 31 to 36 of the 40 photos.
+
+[`raters.json`](raters.json) holds their marks. To run it again:
+
+```bash
+python -m eval.detection.raters
+```
 
 ## Choosing between models
 
