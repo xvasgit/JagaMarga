@@ -355,7 +355,7 @@ One folder, one owner, so Git conflicts are rare. The exception is `authority/`:
 
 ```text
 backend/      main.py, db.py, schemas.py, pipeline.py
-ai/           detector.py, grouping.py, severity.py, models/best.onnx*
+ai/           detector.py, grouping.py, severity.py, models/best.onnx
 authority/    road_authority.py, report_text.py, channels.json, data/
 web/          index.html, api.js, capture.js*, review.js*, report.js*, map.js*, sample/
 scripts/      smoke_test.py, fetch_roads.py*
@@ -370,9 +370,9 @@ tests/        test_api.py
 | Web | HTML, JavaScript, Leaflet | English app, Indonesian reports |
 | Backend | Python, FastAPI, SQLite | |
 | Detection | YOLO11n exported to ONNX | [AGPL-3.0](https://docs.ultralytics.com/models/yolo11/) |
-| Training data | Road Damage Indonesia (Roboflow) | **License not checked yet.** Backup: [RDD2022](https://github.com/sekilab/RoadDamageDetector), CC BY-SA 4.0 |
-| Test data | Our own photos and [Bandung Pothole](https://data.mendeley.com/datasets/rgymy6dwdd/1) | 50 images, CC BY 4.0; annotation format not checked |
-| Image LLM | Gemini Flash, free tier | Quota not checked. All calls go through `severity.py`, so it is easy to replace |
+| Training data | Road Damage Indonesia, Pothole and Potholes | MIT, ODbL 1.0 and CC BY 4.0. Links are in [the training notebook](ai/train_yolo11n.ipynb) |
+| Test data | 40 phone photos from [IROSCD](https://data.mendeley.com/datasets/ftcrvjz92c/1) | CC BY 4.0. Details are in [eval/detection](eval/detection/README.md) |
+| Image LLM | Gemini Flash-Lite, free tier | Two models, each with 15 requests per minute and 500 per day (seen on 23 December 2026). All calls go through `severity.py`, so it is easy to replace |
 | Road authority | Shapely and Bina Marga data | Tried in a prototype |
 | Road names | Nominatim | [At most 1 request per second](https://operations.osmfoundation.org/policies/nominatim/); results must be cached |
 | HTTPS for testing | [Cloudflare Quick Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/do-more-with-tunnels/trycloudflare/) | No account; the address changes on every start |
@@ -384,7 +384,7 @@ tests/        test_api.py
 | Tested | Method | Reported |
 |---|---|---|
 | Detection | Local photos **not used for training** | Potholes found, missed, wrongly marked |
-| Severity | 2 people rate 30 photos without seeing the AI's answer | How often the AI agrees with people |
+| Severity | One person rates 27 potholes twice, 8 hours apart. The plan was 2 people and 30 photos | How often the AI agrees with the person, and the person with himself |
 | Authority | 30 points, answers taken from decrees, not from the map data | Correct, wrong, uncertain |
 | Full flow | 10-20 real potholes | How many become a report |
 

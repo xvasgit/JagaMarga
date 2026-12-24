@@ -4,8 +4,8 @@ Run from the repo root, with GEMINI_API_KEY in .env:
 
     python -m eval.severity.evaluate
 
-The potholes and ratings come from eval/detection/test_key.json. Each pothole takes the same steps
-as in the app, one request at a time and slowly enough for the free quota.
+The potholes and both of the person's ratings come from eval/detection/test_key.json. Each pothole
+takes the same steps as in the app, one request at a time and slowly enough for the free quota.
 """
 
 import json
@@ -34,11 +34,15 @@ def main() -> None:
                 continue
             db.photo_path("photo.jpg").write_bytes(app_photo(name))
             severity, description = safe_assess(make_crop("photo.jpg", [pothole], "crop"))
-            person = pothole["severity"]
-            results.append(
-                {"photo": name, "person": person, "ai": severity, "description": description}
-            )
-            print(f"{name}: person {person}, AI {severity}. {description}")
+            result = {
+                "photo": name,
+                "person": pothole["severity"],
+                "person_again": pothole["severity_again"],
+                "ai": severity,
+                "description": description,
+            }
+            results.append(result)
+            print(*result.values(), sep=" | ")
             time.sleep(PAUSE_S)
 
     counts = Counter((result["person"], result["ai"]) for result in results)
@@ -47,8 +51,9 @@ def main() -> None:
         print(
             f"{person:<12} " + "".join(f"{counts[person, level]:>10}" for level in [*LEVELS, None])
         )
-    same = sum(counts[level, level] for level in LEVELS)
-    print(f"\nSame severity for {same} of {len(results)} potholes")
+    print(f"\nSame severity, of {len(results)} potholes:")
+    for one, other in (("person", "ai"), ("person_again", "ai"), ("person", "person_again")):
+        print(f"  {one} and {other}: {sum(result[one] == result[other] for result in results)}")
     text = json.dumps(results, indent=2, ensure_ascii=False)
     (Path(__file__).parent / "results.json").write_text(text + "\n", encoding="utf-8")
 
