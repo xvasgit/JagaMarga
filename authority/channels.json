@@ -1,11 +1,27 @@
 {
   "fallback": "sp4n_lapor",
   "authorities": {
-    "dki_bina_marga": ["dki_hotline", "jaki"],
-    "national_pu": ["sp4n_lapor"],
-    "west_java_pu": ["teman_jabar"],
-    "depok_pu": ["sp4n_lapor"],
-    "bekasi_pu": ["sp4n_lapor"]
+    "dki_bina_marga": [
+      "dki_hotline",
+      "dki_whatsapp",
+      "jaki"
+    ],
+    "national_pu": [
+      "pu_whatsapp",
+      "sp4n_lapor"
+    ],
+    "west_java_pu": [
+      "teman_jabar",
+      "sp4n_lapor"
+    ],
+    "depok_pu": [
+      "depok_whatsapp",
+      "sp4n_lapor"
+    ],
+    "bekasi_pu": [
+      "bekasi_whatsapp",
+      "sp4n_lapor"
+    ]
   },
   "channels": {
     "sp4n_lapor": {
@@ -13,41 +29,118 @@
       "type": "website",
       "contact": "https://www.lapor.go.id",
       "guide": [
-        "Copy the report text and save the photo.",
-        "Open www.lapor.go.id and start a new report.",
-        "Paste the text, attach the photo and submit.",
+        "Copy the report text and save the photo. The photo must be 2 MB or smaller.",
+        "Open www.lapor.go.id and choose Pengaduan.",
+        "Enter a title, paste the report text, then fill in the date and location.",
+        "Attach the photo. Choose Anonim to hide your name or Rahasia to hide the report from the public.",
+        "Log in when the site asks you to, then submit. You need an account.",
         "Come back here and enter your ticket number."
       ],
-      "source": "https://www.lapor.go.id",
-      "checked_on": null,
-      "verified": false
+      "source": "https://lapor.go.id",
+      "checked_on": "2026-12-24",
+      "verified": true
     },
     "dki_hotline": {
       "name": "Dinas Bina Marga DKI Jakarta hotline",
       "type": "phone",
       "contact": "021-3844444",
-      "guide": [],
-      "source": "https://www.beritajakarta.id/en/read/61700/reporting-potholes-just-got-easier-with-jakartas-new-hotline",
-      "checked_on": null,
-      "verified": false
+      "guide": [
+        "Copy the report text and save the photo.",
+        "Open WhatsApp and start a chat with 021-3844444 (+62 21 3844444).",
+        "Paste the text, attach the photo and send.",
+        "If WhatsApp does not work, call 021-3844444 and read the report.",
+        "Come back here and mark the report as sent. If you get a report number, enter it."
+      ],
+      "source": "https://binamarga.jakarta.go.id/berita/view/warga-jakarta-kini-bisa-laporkan-masalah-jalan-dan-trotoar-dengan-lebi",
+      "checked_on": "2026-12-24",
+      "verified": true
+    },
+    "dki_whatsapp": {
+      "name": "Pemprov DKI Jakarta WhatsApp",
+      "type": "phone",
+      "contact": "0811-1272-206",
+      "guide": [
+        "Copy the report text and save the photo.",
+        "Open WhatsApp and start a chat with 0811-1272-206 (+62 811 1272 206).",
+        "Paste the text, add the address and a nearby landmark, attach the photo and send.",
+        "Come back here and enter your report number. You can track it at crm.jakarta.go.id."
+      ],
+      "source": "https://crm.jakarta.go.id/kanal-pengaduan",
+      "checked_on": "2026-12-24",
+      "verified": true
     },
     "jaki": {
       "name": "JAKI",
       "type": "app",
-      "contact": null,
-      "guide": [],
-      "source": null,
-      "checked_on": null,
-      "verified": false
+      "contact": "https://jaki.jakarta.go.id",
+      "guide": [
+        "Copy the report text.",
+        "Open the JAKI app and tap the camera icon at the bottom center.",
+        "Choose whether the report is private or public.",
+        "Take a new photo at the location, only if it is safe to stop.",
+        "Choose the category that fits road damage.",
+        "Paste the text, add a nearby landmark, then confirm.",
+        "Come back here and enter your report number."
+      ],
+      "source": "https://jaki.jakarta.go.id/id/help/lapor/cara-membuat-laporan-2/",
+      "checked_on": "2026-12-24",
+      "verified": true
+    },
+    "pu_whatsapp": {
+      "name": "Kementerian PU WhatsApp",
+      "type": "phone",
+      "contact": "0815-1000-0158",
+      "guide": [
+        "Copy the report text and save the photo.",
+        "Open WhatsApp and start a chat with 0815-1000-0158 (+62 815 1000 0158).",
+        "Paste the text, attach the photo and send.",
+        "Come back here and mark the report as sent. If you get a report number, enter it."
+      ],
+      "source": "https://pu.go.id",
+      "checked_on": "2026-12-24",
+      "verified": true
     },
     "teman_jabar": {
       "name": "Teman Jabar",
       "type": "website",
       "contact": "https://temanjabar.jabarprov.go.id",
-      "guide": [],
-      "source": null,
-      "checked_on": null,
-      "verified": false
+      "guide": [
+        "Copy the report text and save the photo.",
+        "Open temanjabar.jabarprov.go.id and find the road damage report page. Log in if the site asks you to.",
+        "Paste the text, enter the location and attach the photo if the form allows it, then submit.",
+        "Come back here and mark the report as sent. If you get a report number, enter it."
+      ],
+      "source": "https://jabarprov.go.id/en/layanan/jalanmulus",
+      "checked_on": "2026-12-24",
+      "verified": true
+    },
+    "depok_whatsapp": {
+      "name": "DPUPR Kota Depok WhatsApp",
+      "type": "phone",
+      "contact": "0851-1160-6567",
+      "guide": [
+        "Copy the report text and save the photo.",
+        "Open WhatsApp and start a chat with 0851-1160-6567 (+62 851 1160 6567).",
+        "Paste the text, attach the photo and send. Service hours are Monday to Friday 08:00-20:00 and Saturday 08:00-16:00.",
+        "Come back here and enter the ticket number you receive."
+      ],
+      "source": "https://berita.depok.go.id/satgas-dpupr-depok-siaga-banjir-dan-longsor",
+      "checked_on": "2026-12-24",
+      "verified": true
+    },
+    "bekasi_whatsapp": {
+      "name": "Pemkot Bekasi WhatsApp",
+      "type": "phone",
+      "contact": "0856-9123-1100",
+      "guide": [
+        "Copy the report text and save the photo.",
+        "Open WhatsApp and start a chat with 0856-9123-1100 (+62 856 9123 1100).",
+        "Paste the text, attach the photo and send.",
+        "Come back here and mark the report as sent. If you get a report number, enter it."
+      ],
+      "source": "https://bekasikota.go.id/beranda",
+      "checked_on": "2026-12-24",
+      "verified": true
     }
   }
 }
