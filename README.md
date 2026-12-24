@@ -21,12 +21,12 @@ This is the project skeleton. The whole photo flow runs, but several parts retur
 | API, database, photo storage, trip tokens | Working |
 | Photo position from the GPS track | Working |
 | Report text and channel choice | Working, but no channel is verified yet |
-| Pothole detection (`ai/detector.py`) | Works with our own YOLO11n model. Small and distant potholes are often missed |
-| Grouping (`ai/grouping.py`) | Photo mode works. Video mode is a **placeholder** |
-| Severity (`ai/severity.py`) | Works with Gemini Flash-Lite. Agreement with people is **not measured yet** |
+| Pothole detection (`ai/detector.py`) | Works with our own YOLO11n model. It found the main pothole in 14 of 27 [test photos](eval/detection/README.md); small and distant ones are often missed |
+| Grouping (`ai/grouping.py`) | Works for photos and recordings. **Not tested yet** on a real recording |
+| Severity (`ai/severity.py`) | Works with Gemini Flash-Lite. It chose the same severity as a person for 12 of 27 [test potholes](eval/severity/README.md) |
 | Road authority and road name (`authority/road_authority.py`) | **Placeholder**: not based on road data |
 | Web app (`web/`) | API client and a status page only |
-| Accuracy | **Not measured yet** |
+| Accuracy | [Detection](eval/detection/README.md) and [severity](eval/severity/README.md) are measured. The rest is **not measured yet** |
 
 Do not send reports made by this version to any authority.
 
@@ -104,4 +104,4 @@ tests/        automated tests
 
 ## License
 
-[AGPL-3.0](LICENSE). The detector is YOLO11 by Ultralytics, which uses the same license.
+[AGPL-3.0](LICENSE). The detector is YOLO11 by Ultralytics, which uses the same license. It was trained on public photos; [the training notebook](ai/train_yolo11n.ipynb) lists the datasets and their licenses.
