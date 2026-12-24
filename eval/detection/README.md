@@ -11,7 +11,7 @@ Does the app mark the pothole on Indonesian roads that the model was not trained
 
 - **The sample is small.** With 27 potholes, the real share for `yolo11n-v2` lies somewhere between 34% and 69% (95% confidence).
 - **Small and distant potholes are the weak point.** Of the 12 potholes that cover less than 1% of the photo, 4 were found. Of the 15 larger ones, 10 were found.
-- **The 8 photos without any box all show a pothole that was rated minor.** In the 9 photos rated moderate or severe, the model always marked a real pothole, though in 4 of them not the main one, or only part of it. We saw this afterwards; it is not part of the rule below.
+- **Potholes rated minor are not the only ones missed.** The 8 photos without any box all show a pothole that was first rated minor, but the same person rated 5 of them moderate [the second time](../severity/README.md). We saw this afterwards; it is not part of the rule below.
 - **Speed:** 32 ms per photo on a laptop CPU (AMD Ryzen 9 9955HX).
 
 This is why users can always mark a pothole themselves.
@@ -36,7 +36,7 @@ python -m eval.detection.evaluate test
 
 ## Choosing between models
 
-Models are compared on 107 other IROSCD photos, so the test photos play no part in the choice. These photos are not used for training either. Claude, an AI assistant, made this key by eye without seeing any model's boxes. No person has checked it, so these numbers only serve to compare models.
+Models are compared on 101 other IROSCD photos, so the test photos play no part in the choice. These photos are not used for training either. Claude, an AI assistant, made this key by eye without seeing any model's boxes. Arif then checked the 40 potholes in it and removed 6 that were not potholes. No person has checked the 67 photos without a pothole, so these numbers only serve to compare models.
 
 **Score** = share of potholes found, minus share of photos without a pothole that still got a box.
 
@@ -44,18 +44,18 @@ We wrote this rule down before training `yolo11n-v3`: the app keeps its model an
 
 | Model | Confidence | Found | Wrong box | Score |
 |---|---|---|---|---|
-| `yolo11n-v1` | 0.25 | 4 of 40 | 7 of 67 | 0.00 |
-| **`yolo11n-v2`**, used in the app | 0.25 | 33 of 40 | 11 of 67 | 0.66 |
-| `yolo11n-v2` | 0.35 | 31 of 40 | 10 of 67 | 0.63 |
-| `yolo11n-v2` | 0.45 | 28 of 40 | 7 of 67 | 0.60 |
-| `yolo11n-v3` | 0.25 | 29 of 40 | 9 of 67 | 0.59 |
-| `yolo11n-v3` | 0.35 | 28 of 40 | 6 of 67 | 0.61 |
-| `yolo11n-v3` | 0.45 | 26 of 40 | 5 of 67 | 0.58 |
-| `yolo11n-v3-960` | 0.25 | 33 of 40 | 9 of 67 | 0.69 |
-| `yolo11n-v3-960` | 0.35 | 32 of 40 | 8 of 67 | 0.68 |
-| `yolo11n-v3-960` | 0.45 | 28 of 40 | 8 of 67 | 0.58 |
+| `yolo11n-v1` | 0.25 | 4 of 34 | 7 of 67 | 0.01 |
+| **`yolo11n-v2`**, used in the app | 0.25 | 29 of 34 | 11 of 67 | 0.69 |
+| `yolo11n-v2` | 0.35 | 27 of 34 | 10 of 67 | 0.64 |
+| `yolo11n-v2` | 0.45 | 25 of 34 | 7 of 67 | 0.63 |
+| `yolo11n-v3` | 0.25 | 26 of 34 | 9 of 67 | 0.63 |
+| `yolo11n-v3` | 0.35 | 25 of 34 | 6 of 67 | 0.65 |
+| `yolo11n-v3` | 0.45 | 23 of 34 | 5 of 67 | 0.60 |
+| `yolo11n-v3-960` | 0.25 | 29 of 34 | 9 of 67 | 0.72 |
+| `yolo11n-v3-960` | 0.35 | 28 of 34 | 8 of 67 | 0.70 |
+| `yolo11n-v3-960` | 0.45 | 25 of 34 | 8 of 67 | 0.62 |
 
-Neither `yolo11n-v3` (640 px) nor `yolo11n-v3-960` (960 px), both also trained on IROSCD photos, is better by this rule: the best new score is only 0.03 higher, so the app keeps `yolo11n-v2`.
+Neither `yolo11n-v3` (640 px) nor `yolo11n-v3-960` (960 px), both also trained on IROSCD photos, is better by this rule: the best new score is only 0.03 higher, so the app keeps `yolo11n-v2`. The choice was the same before the 6 photos were removed.
 
 ```bash
 python -m eval.detection.evaluate dev ai/models/best.onnx runs/yolo11n-v3/weights/best.onnx

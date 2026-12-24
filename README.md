@@ -23,7 +23,7 @@ This is the project skeleton. The whole photo flow runs, but several parts retur
 | Report text and channel choice | Working, but no channel is verified yet |
 | Pothole detection (`ai/detector.py`) | Works with our own YOLO11n model. It found the main pothole in 14 of 27 [test photos](eval/detection/README.md); small and distant ones are often missed |
 | Grouping (`ai/grouping.py`) | Works for photos and recordings. **Not tested yet** on a real recording |
-| Severity (`ai/severity.py`) | Works with Gemini Flash-Lite. It chose the same severity as a person for 12 of 27 [test potholes](eval/severity/README.md) |
+| Severity (`ai/severity.py`) | Works with Gemini Flash-Lite. It chose the same severity as a person for 12 of 27 [test potholes](eval/severity/README.md). The same person, rating them twice, agreed with himself for 13 |
 | Road authority and road name (`authority/road_authority.py`) | **Placeholder**: not based on road data |
 | Web app (`web/`) | API client and a status page only |
 | Accuracy | [Detection](eval/detection/README.md) and [severity](eval/severity/README.md) are measured. The rest is **not measured yet** |
