@@ -48,6 +48,14 @@ We wrote this rule down before training `yolo11n-v3`: the app keeps its model an
 | **`yolo11n-v2`**, used in the app | 0.25 | 33 of 40 | 11 of 67 | 0.66 |
 | `yolo11n-v2` | 0.35 | 31 of 40 | 10 of 67 | 0.63 |
 | `yolo11n-v2` | 0.45 | 28 of 40 | 7 of 67 | 0.60 |
+| `yolo11n-v3` | 0.25 | 29 of 40 | 9 of 67 | 0.59 |
+| `yolo11n-v3` | 0.35 | 28 of 40 | 6 of 67 | 0.61 |
+| `yolo11n-v3` | 0.45 | 26 of 40 | 5 of 67 | 0.58 |
+| `yolo11n-v3-960` | 0.25 | 33 of 40 | 9 of 67 | 0.69 |
+| `yolo11n-v3-960` | 0.35 | 32 of 40 | 8 of 67 | 0.68 |
+| `yolo11n-v3-960` | 0.45 | 28 of 40 | 8 of 67 | 0.58 |
+
+Neither `yolo11n-v3` (640 px) nor `yolo11n-v3-960` (960 px), both also trained on IROSCD photos, is better by this rule: the best new score is only 0.03 higher, so the app keeps `yolo11n-v2`.
 
 ```bash
 python -m eval.detection.evaluate dev ai/models/best.onnx runs/yolo11n-v3/weights/best.onnx
