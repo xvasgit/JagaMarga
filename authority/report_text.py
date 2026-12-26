@@ -115,8 +115,16 @@ def _lapor_fields(authority_id: str, text: str, spots: list[dict]) -> list[dict]
             note += " This is the first spot. The report text lists them all."
         fields.append(_field("Lokasi Kejadian", village, note))
     institution = _config()["lapor_institutions"].get(authority_id)
+    note = "Search, then choose it. Optional."
+    if authority_id == "unsupported":
+        institution = road_names.region(spots[0]["lat"], spots[0]["lon"])
+        note = (
+            "Only a suggestion: we do not know who manages this road. It can also belong to the "
+            "province or the ministry. Search, then choose the city (Kota) or regency "
+            "(Kabupaten), or leave it empty."
+        )
     if institution:
-        fields.append(_field("Instansi Tujuan", institution, "Search, then choose it. Optional."))
+        fields.append(_field("Instansi Tujuan", institution, note))
     path = "Pekerjaan Umum dan Penataan Ruang > Infrastruktur Jalan > Jalan Berlubang"
     note = f"Choose {path}. If you cannot find it, search Infrastruktur."
     return [*fields, _field("Kategori Laporan", "Jalan Berlubang", note)]

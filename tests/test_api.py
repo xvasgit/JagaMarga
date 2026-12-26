@@ -178,6 +178,75 @@ def test_spot_in_a_sent_report_cannot_be_deleted(client, tmp_path):
     assert len(files(tmp_path)) == 2
 
 
+def send_all(client, url, trip):
+    for spot in trip["spots"]:
+        patch(client, spot, status="confirmed")
+    reports = client.post(f"{url}/reports").json()
+    for report in reports:
+        client.patch(f"/api/reports/{report['id']}", json={"status": "sent"})
+    return reports
+
+
+def test_reporter_can_delete_a_sent_report(client, tmp_path):
+    url, trip = run(client, MONAS, SIDE_ROAD)
+    first, second = send_all(client, url, trip)
+    assert len(client.get("/api/map").json()) == 2
+    assert client.delete(f"/api/reports/{first['id']}").json() == {"trip_deleted": False}
+    assert [x["id"] for x in client.get("/api/map").json()] == second["spot_ids"]
+    assert len(client.get(url).json()["photos"]) == 1 and len(files(tmp_path)) == 2
+    assert client.delete(f"/api/reports/{first['id']}").status_code == 404
+
+    assert client.delete(f"/api/reports/{second['id']}").json() == {"trip_deleted": True}
+    assert client.get("/api/map").json() == [] and files(tmp_path) == []
+    assert client.get(url).status_code == 404
+
+
+def test_deleting_a_report_leaves_drafts_alone(client):
+    url, trip = run(client, MONAS, SIDE_ROAD)
+    first, second = trip["spots"]
+    patch(client, first, status="confirmed")
+    [sent] = client.post(f"{url}/reports").json()
+    client.patch(f"/api/reports/{sent['id']}", json={"status": "sent"})
+    patch(client, second, status="confirmed")
+    [draft] = client.post(f"{url}/reports").json()
+    assert client.delete(f"/api/reports/{draft['id']}").status_code == 409
+    assert client.delete(f"/api/reports/{sent['id']}").status_code == 200
+    assert client.patch(f"/api/reports/{draft['id']}", json={"ticket": "1"}).status_code == 200
+
+
+def test_admin_can_remove_any_spot(client, tmp_path, monkeypatch):
+    monkeypatch.setenv("ADMIN_KEY", "a-long-admin-key-for-tests")
+    admin = {"X-Admin-Key": "a-long-admin-key-for-tests"}
+    url, trip = run(client, MONAS, (MONAS[0] + 0.01, MONAS[1]))
+    [report] = send_all(client, url, trip)
+    client.headers.pop("X-Trip-Token")  # The admin does not have the reporter's token
+    first, second = [f"/api/admin/spots/{x}" for x in report["spot_ids"]]
+    assert client.delete(first, headers=admin).json() == {"trip_deleted": False}
+    assert [x["id"] for x in client.get("/api/map").json()] == report["spot_ids"][1:]
+    assert client.delete(second, headers=admin).json() == {"trip_deleted": True}
+    assert client.get("/api/map").json() == [] and files(tmp_path) == []
+    assert client.delete(first, headers=admin).status_code == 404
+
+
+@pytest.mark.parametrize(
+    ("configured", "sent", "status"),
+    [
+        ("a-long-admin-key-for-tests", None, 401),
+        ("a-long-admin-key-for-tests", "wrong", 401),
+        ("", "", 503),
+        ("short", "short", 503),
+    ],
+)
+def test_admin_needs_the_right_key(client, monkeypatch, configured, sent, status):
+    monkeypatch.setenv("ADMIN_KEY", configured)
+    url, trip = run(client, MONAS)
+    send_all(client, url, trip)
+    headers = {} if sent is None else {"X-Admin-Key": sent}
+    spot = f"/api/admin/spots/{trip['spots'][0]['id']}"
+    assert client.delete(spot, headers=headers).status_code == status
+    assert len(client.get("/api/map").json()) == 1
+
+
 @pytest.mark.parametrize(
     ("place", "answer", "authority_id", "certainty"),
     [
@@ -418,6 +487,19 @@ def test_forms_work_without_a_place_name(monkeypatch):
     assert "Lokasi Kejadian" not in labels and "Alamat Lokasi" not in labels
 
 
+def test_unsupported_area_suggests_the_local_government(monkeypatch):
+    spot = {"road_name": None, "lat": 3.59, "lon": 98.67, "taken_at": 0}
+
+    def institution():
+        [lapor] = report_text.build_menu("unsupported", "Teks", [spot])
+        return next((f for f in lapor["fields"] if f["label"] == "Instansi Tujuan"), None)
+
+    assert institution()["value"] == "Kota Contoh"
+    assert "Only a suggestion" in institution()["note"]
+    monkeypatch.setattr(road_names, "region", lambda lat, lon: None)
+    assert institution() is None
+
+
 def test_real_channels_file_is_consistent():
     config = json.loads(report_text.CHANNELS_FILE.read_text(encoding="utf-8"))
     used = {config["fallback"], config["estate_fallback"]}.union(*config["authorities"].values())
@@ -445,7 +527,7 @@ def test_server_does_not_start_without_road_data(tmp_path, monkeypatch):
         pass
 
 
-@pytest.mark.parametrize("page", ["/", "/capture/", "/reports/", "/roads/", "/about/"])
+@pytest.mark.parametrize("page", ["/", "/capture/", "/reports/", "/roads/", "/about/", "/admin/"])
 def test_web_pages_are_served(client, page):
     assert "JagaMarga" in client.get(page).text
 

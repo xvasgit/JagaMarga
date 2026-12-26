@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#ffffff" />
+    <title>Admin — JagaMarga</title>
+    <meta name="robots" content="noindex" />
+    <link rel="icon" href="data:," />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Lexend:wght@500;600;700&family=Source+Sans+3:wght@400;500;600;700&display=swap"
+    />
+    <link rel="stylesheet" href="/styles/tokens.css" />
+    <link rel="stylesheet" href="/styles/base.css" />
+    <link rel="stylesheet" href="/styles/views.css" />
+  </head>
+  <body>
+    <a href="#main-content" class="skip-link">Skip to main content</a>
+    <div class="app-shell">
+      <div id="shell-header"></div>
+
+      <main id="main-content" class="main-content" tabindex="-1">
+        <div class="page-body">
+          <h1 class="subsection-title">Admin: Remove Spots</h1>
+          <p class="helper-text">
+            Removes a false report from the public map, with its photo. This cannot be undone.
+          </p>
+          <form id="admin-form" class="sent-form">
+            <div class="field">
+              <label class="field-label" for="admin-key">Admin key (ADMIN_KEY in .env)</label>
+              <input
+                id="admin-key"
+                class="input"
+                type="password"
+                autocomplete="current-password"
+                required
+              />
+            </div>
+            <button type="submit" class="btn btn-primary">Show Spots</button>
+          </form>
+          <p id="admin-status" class="helper-text" role="status"></p>
+          <div id="admin-list" class="public-reports-grid"></div>
+        </div>
+      </main>
+
+      <div id="shell-mobile-nav"></div>
+    </div>
+
+    <script type="module" src="/admin/page.js"></script>
+  </body>
+</html>

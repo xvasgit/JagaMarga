@@ -5,7 +5,7 @@ From Wednesday 23 Dec to **Friday 25 Dec 2026, 23:59 WIB**, when features are fr
 - Internal submission target: 27 Dec, 18:00 WIB
 - ForgeHacks deadline: **28 Dec, 00:00 WIB** (27 Dec, 12:00 ET)
 
-**Coverage changed on 26 Dec:** Jakarta and Gunung Putri (Kabupaten Bogor) instead of Jakarta, Depok and Bekasi. Testing and the demo focus on Jakarta Selatan and Gunung Putri. Also covered: three single roads (Jalan Transyogi / Alternatif Cibubur, Lembang-Ciater-Subang, and Rawa Buntu-Ciater Barat in Tangerang Selatan) and two housing estates (De Latinos and Legenda Wisata).
+**Coverage changed on 26 Dec:** the app is for reporting potholes anywhere, and the working MVP is tested in Jakarta and West Java. The areas and roads where it knows the road authority are listed in [section 1 of the architecture](ARCHITECTURE.md#1-decisions). Depok and Bekasi are no longer among them.
 
 **Web app changed on 27 Dec:** five pages instead of one: map, Capture, My Reports, Public and About. They are listed in [section 3 of the architecture](ARCHITECTURE.md#3-user-flow).
 

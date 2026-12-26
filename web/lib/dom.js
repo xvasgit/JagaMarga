@@ -11,6 +11,10 @@ export const CERTAINTY_PREFIX = {
 // Public pages: a reported spot whose photo the server keeps private.
 export const NOT_CONFIRMED_BY_AI = "Reported, but not confirmed by the AI. Photo not shown.";
 
+export const DELETE_REPORT_QUESTION =
+  "Delete this report with its spots and photos? They also leave the public map. " +
+  "This cannot be undone, and it does not withdraw a report that an authority already received.";
+
 export function clamp(value, min, max) {
   return Math.min(max, Math.max(min, value));
 }

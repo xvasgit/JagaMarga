@@ -1,9 +1,9 @@
 // Report panel inside the unified My Reports workspace: builds one Indonesian report per
 // road authority, shows the "Report via…" menu, and marks reports as sent (locking their spots).
 
-import { createReports, patchReport, photoUrl } from "./api.js";
+import { createReports, deleteReport, patchReport, photoUrl } from "./api.js";
 import { createChannelMenu } from "./components/channel-menu.js";
-import { setStatusStrip } from "./lib/dom.js";
+import { DELETE_REPORT_QUESTION, setStatusStrip } from "./lib/dom.js";
 import { loadCachedReports, saveCachedReports } from "./lib/storage.js";
 
 const CERTAINTY_LABELS = {
@@ -12,7 +12,7 @@ const CERTAINTY_LABELS = {
   uncertain: "To be checked by the authority",
 };
 
-export function initReport({ onReportsChanged, onStartNewTrip }) {
+export function initReport({ onReportsChanged, onReportDeleted, onStartNewTrip }) {
   const feedbackEl = document.getElementById("report-feedback");
   const emptyEl = document.getElementById("report-empty");
   const emptyReasonEl = document.getElementById("report-empty-reason");
@@ -115,6 +115,28 @@ export function initReport({ onReportsChanged, onStartNewTrip }) {
       if (error.name === "AbortError") return;
       setFeedback(`Share failed: ${error.message}`, "err");
     }
+  }
+
+  function createDeleteButton(report) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "btn btn-ghost btn-sm";
+    button.textContent = "Delete Report";
+    button.addEventListener("click", async () => {
+      if (!window.confirm(DELETE_REPORT_QUESTION)) return;
+      button.disabled = true;
+      try {
+        const { trip_deleted: tripDeleted } = await deleteReport(report.id);
+        const trip = currentTrip;
+        saveCachedReports(trip.id, loadCachedReports(trip.id).filter((r) => r.id !== report.id));
+        await onReportDeleted(trip, { tripDeleted });
+        setFeedback("The report, its spots and its photos were deleted.", "ok");
+      } catch (error) {
+        setFeedback(`Could not delete the report: ${error.message}`, "err");
+        button.disabled = false;
+      }
+    });
+    return button;
   }
 
   function renderCards() {
@@ -220,6 +242,7 @@ export function initReport({ onReportsChanged, onStartNewTrip }) {
 
       sentForm.append(ticketField, markBtn);
       cardBody.appendChild(sentForm);
+      if (report.status === "sent") cardBody.appendChild(createDeleteButton(report));
       card.append(head, cardBody);
       listEl.appendChild(card);
     }

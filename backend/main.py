@@ -2,6 +2,7 @@
 
 import base64
 import io
+import os
 import secrets
 from contextlib import asynccontextmanager
 from typing import Annotated
@@ -21,6 +22,7 @@ MAX_PHOTOS = 180
 MAX_BYTES = 3 * 1024 * 1024
 MAX_PIXELS = 25_000_000
 MAP_LIMIT = 200
+MIN_ADMIN_KEY = 16
 
 
 @asynccontextmanager
@@ -33,6 +35,7 @@ async def lifespan(_: FastAPI):
 app = FastAPI(title="JagaMarga API", lifespan=lifespan)
 
 Token = Annotated[str | None, Header(alias="X-Trip-Token")]
+AdminKey = Annotated[str | None, Header(alias="X-Admin-Key")]
 
 
 def owned(conn, table: str, row_id: str, token: str | None) -> tuple[dict, dict]:
@@ -44,6 +47,14 @@ def owned(conn, table: str, row_id: str, token: str | None) -> tuple[dict, dict]
     if not trip or not secrets.compare_digest(trip["token"].encode(), token.encode()):
         raise HTTPException(404, "Not found")
     return row, trip
+
+
+def require_admin(key: str | None) -> None:
+    expected = os.environ.get("ADMIN_KEY", "").strip()
+    if len(expected) < MIN_ADMIN_KEY:  # A short key could be guessed
+        raise HTTPException(503, f"Set ADMIN_KEY in .env, with {MIN_ADMIN_KEY} characters or more")
+    if not key or not secrets.compare_digest(key.encode(), expected.encode()):
+        raise HTTPException(401, "Wrong admin key")
 
 
 def require_analyzed(trip: dict) -> None:
@@ -72,6 +83,34 @@ def load_report(conn, report_id: str) -> tuple[dict, list[dict]]:
     spots = db.for_trip(conn, "spots", report["trip_id"])
     mine = [{**x, "taken_at": times[x["photo_id"]]} for x in spots if x["report_id"] == report_id]
     return report, mine
+
+
+def erase_spots(conn, trip_id: str, spot_ids: set[str]) -> bool:
+    """Delete spots for good, with their crops and every photo that no other spot needs.
+
+    Without photos, the trip is deleted as well. Return whether that happened.
+    """
+    spots = db.for_trip(conn, "spots", trip_id)
+    # A dismissed spot is no reason to keep a photo.
+    needed = {x["photo_id"] for x in spots if x["id"] not in spot_ids and x["status"] != "rejected"}
+    unused = {x["photo_id"] for x in spots if x["id"] in spot_ids} - needed
+    files = []
+    for x in spots:
+        if x["id"] in spot_ids or x["photo_id"] in unused:
+            files.append(db.crop_path(x["id"]))
+            db.delete(conn, "spots", x["id"])
+    for photo_id in unused:
+        files.append(db.photo_path(db.get(conn, "photos", photo_id)["file"]))
+        db.delete(conn, "photos", photo_id)
+    trip_deleted = not db.for_trip(conn, "photos", trip_id)
+    if trip_deleted:
+        for report in db.for_trip(conn, "reports", trip_id):
+            db.delete(conn, "reports", report["id"])
+        db.delete(conn, "trips", trip_id)
+    # Inside the transaction: if a file cannot be deleted, the user can try again.
+    for file in files:
+        file.unlink(missing_ok=True)
+    return trip_deleted
 
 
 def report_out(report: dict, spots: list[dict]) -> dict:
@@ -227,7 +266,7 @@ def patch_spot(spot_id: str, body: s.SpotPatch, token: Token = None):
         return db.get(conn, "spots", spot_id)
 
 
-@app.delete("/api/spots/{spot_id}", response_model=s.SpotDeleted)
+@app.delete("/api/spots/{spot_id}", response_model=s.Deleted)
 def delete_spot(spot_id: str, token: Token = None):
     """Delete a spot for good, with its crop, its photo and the draft reports of the trip.
 
@@ -240,27 +279,7 @@ def delete_spot(spot_id: str, token: Token = None):
         if report and report["status"] == "sent":
             raise HTTPException(409, "This spot is in a report that was already sent")
         db.delete_drafts(conn, trip["id"])
-
-        same_photo = [
-            x
-            for x in db.for_trip(conn, "spots", trip["id"])
-            if x["photo_id"] == spot["photo_id"] and x["id"] != spot_id
-        ]
-        # A dismissed spot is no reason to keep the photo.
-        photo_needed = any(x["status"] != "rejected" for x in same_photo)
-        gone = [spot] if photo_needed else [spot, *same_photo]
-        files = [db.crop_path(x["id"]) for x in gone]
-        for x in gone:
-            db.delete(conn, "spots", x["id"])
-        if not photo_needed:
-            files.append(db.photo_path(db.get(conn, "photos", spot["photo_id"])["file"]))
-            db.delete(conn, "photos", spot["photo_id"])
-        trip_deleted = not db.for_trip(conn, "photos", trip["id"])
-        if trip_deleted:
-            db.delete(conn, "trips", trip["id"])
-        # Inside the transaction: if a file cannot be deleted, the user can try again.
-        for file in files:
-            file.unlink(missing_ok=True)
+        trip_deleted = erase_spots(conn, trip["id"], {spot_id})
     return {"trip_deleted": trip_deleted}
 
 
@@ -301,6 +320,39 @@ def patch_report(report_id: str, body: s.ReportPatch, token: Token = None):
         db.update(conn, "reports", report_id, body.model_dump(exclude_none=True))
         report = load_report(conn, report_id)
     return report_out(*report)
+
+
+@app.delete("/api/reports/{report_id}", response_model=s.Deleted)
+def delete_report(report_id: str, token: Token = None):
+    """Delete a sent report with its spots and photos. The authority keeps what it received."""
+    with db.connect() as conn:
+        report, trip = owned(conn, "reports", report_id, token)
+        require_analyzed(trip)
+        if report["status"] != "sent":
+            raise HTTPException(409, "This report is a draft. Delete its spots instead")
+        spots = db.for_trip(conn, "spots", trip["id"])
+        trip_deleted = erase_spots(
+            conn, trip["id"], {x["id"] for x in spots if x["report_id"] == report_id}
+        )
+        db.delete(conn, "reports", report_id)
+    return {"trip_deleted": trip_deleted}
+
+
+@app.delete("/api/admin/spots/{spot_id}", response_model=s.Deleted)
+def admin_delete_spot(spot_id: str, key: AdminKey = None):
+    """Remove any spot, such as a false report, also after its report was sent."""
+    require_admin(key)
+    with db.connect() as conn:
+        spot = db.get(conn, "spots", spot_id)
+        if not spot:
+            raise HTTPException(404, "Not found")
+        require_analyzed(db.get(conn, "trips", spot["trip_id"]))
+        db.delete_drafts(conn, spot["trip_id"])
+        trip_deleted = erase_spots(conn, spot["trip_id"], {spot_id})
+        left = db.for_trip(conn, "spots", spot["trip_id"])
+        if spot["report_id"] and all(x["report_id"] != spot["report_id"] for x in left):
+            db.delete(conn, "reports", spot["report_id"])
+    return {"trip_deleted": trip_deleted}
 
 
 @app.get("/api/photos/{photo_id}", response_class=FileResponse)
