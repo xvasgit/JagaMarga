@@ -26,7 +26,7 @@ The whole photo flow runs, from capture to a report that is ready to send.
 | Severity (`ai/severity.py`) | Works with Gemini Flash-Lite. It chose the same severity as a person for 12 of 27 [test potholes](eval/severity/README.md). The same person, rating them twice, agreed with himself for 13 |
 | Road authority (`authority/road_authority.py`) | Works with official road data. Rawa Buntu-Ciater Barat and the two estates are not in that data, so their result is marked as probable. **Accuracy not measured yet** |
 | Road names (`authority/road_names.py`) | Works with OpenStreetMap. Some roads have no name there |
-| Web app (`web/`) | The photo and recording flows, review, reports and map work in a desktop browser. **Not tested on a phone yet**. The sample photo is still missing |
+| Web app (`web/`) | Five pages: map, Capture, My Reports, Public and About. The photo flow works in a desktop browser and was completed on one phone, but **not yet with a photo of a real road** taken on that phone. The sample photo is still missing |
 | Accuracy | [Detection](eval/detection/README.md) and [severity](eval/severity/README.md) are measured. The rest is **not measured yet** |
 
 Do not send reports made by this version to any authority.
@@ -61,7 +61,7 @@ uvicorn backend.main:app --reload
 
 Then open:
 
-- <http://127.0.0.1:8000> for the web page
+- <http://127.0.0.1:8000> for the web app. It opens on the public map; **Report a Pothole** starts a report
 - <http://127.0.0.1:8000/docs> for the API documentation
 
 The app runs without an API key, but then it suggests no severity. To get suggestions, put a [Google AI Studio](https://aistudio.google.com/apikey) key in `.env`.
@@ -94,7 +94,7 @@ If the tunnel does not connect, add `--protocol http2` to the command in step 3.
 backend/      API, database, data contract, pipeline
 ai/           detection, grouping, severity
 authority/    road authority rules, report text, channels
-web/          web app, served by the backend
+web/          web app, served by the backend: one folder per page
 scripts/      road data download, smoke test
 eval/         evaluation results
 tests/        automated tests
@@ -107,7 +107,8 @@ tests/        automated tests
 ## Privacy
 
 - Only the person who made a trip can open its full photos.
-- The public map shows a small crop around each confirmed pothole, its location and its authority. A pothole marked by hand is shown only if the AI also saw damage.
+- The public map shows a small crop around each confirmed pothole, its location and its authority. If the AI saw no damage in a pothole marked by hand, its photo is never public, and the map shows the spot only after its report was sent.
+- **Remove Spot** deletes a spot with its photo and draft report from the server. Spots in a sent report stay.
 - The coordinates of a spot are sent to Nominatim (OpenStreetMap) to find the road name. Nothing else is sent with them.
 - Only that crop is sent to the LLM, to suggest a severity. This includes potholes marked by hand. Google may use content sent through the free Gemini tier to improve its products.
 

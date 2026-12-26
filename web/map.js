@@ -3,7 +3,7 @@
 // synced to URL query parameters, prefers-reduced-motion panning, and safe DOM-only popups.
 
 import { getMap } from "./api.js";
-import { DEFAULT_MAP_CENTER, renderSkeletonCards } from "./lib/dom.js";
+import { DEFAULT_MAP_CENTER, NOT_CONFIRMED_BY_AI, renderSkeletonCards } from "./lib/dom.js";
 
 const SEVERITY_COLORS = {
   severe: "#b91c1c",
@@ -169,6 +169,11 @@ export function initPublicMap({ onSpotsLoaded } = {}) {
       img.src = spot.crop;
       img.alt = "Cropped pothole preview";
       wrap.appendChild(img);
+    } else if (!spot.ai_confirmed) {
+      const note = document.createElement("div");
+      note.className = "popup-note";
+      note.textContent = NOT_CONFIRMED_BY_AI;
+      wrap.appendChild(note);
     }
     return wrap;
   }
@@ -228,7 +233,7 @@ export function initPublicMap({ onSpotsLoaded } = {}) {
       desc.className = "card-desc";
       desc.textContent =
         allSpots.length === 0
-          ? "Report a pothole to add the first verified location on the map."
+          ? "Report a pothole to add the first location on the map."
           : "Reset or adjust your quick and manual filters to view other confirmed roads.";
       empty.append(title, desc);
       if (allSpots.length === 0) {

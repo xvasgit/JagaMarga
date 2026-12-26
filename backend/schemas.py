@@ -139,6 +139,10 @@ class Spot(BaseModel):
     authority: Authority | None = Field(description="Null until the spot has a location")
 
 
+class SpotDeleted(BaseModel):
+    trip_deleted: bool = Field(description="True if no photo was left, so the trip is gone too")
+
+
 class Trip(BaseModel):
     id: str
     mode: Mode
@@ -184,4 +188,7 @@ class MapSpot(BaseModel):
     road_name: str | None
     severity: Severity
     authority_name: str | None
-    crop: str | None = Field(description="Small JPEG of the pothole area, as a data URL")
+    ai_confirmed: bool = Field(description="False if only the reporter saw the damage")
+    crop: str | None = Field(
+        description="Small JPEG of the pothole area, as a data URL. Null if not ai_confirmed"
+    )

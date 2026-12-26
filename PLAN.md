@@ -7,6 +7,8 @@ From Wednesday 23 Dec to **Friday 25 Dec 2026, 23:59 WIB**, when features are fr
 
 **Coverage changed on 26 Dec:** Jakarta and Gunung Putri (Kabupaten Bogor) instead of Jakarta, Depok and Bekasi. Testing and the demo focus on Jakarta Selatan and Gunung Putri. Also covered: three single roads (Jalan Transyogi / Alternatif Cibubur, Lembang-Ciater-Subang, and Rawa Buntu-Ciater Barat in Tangerang Selatan) and two housing estates (De Latinos and Legenda Wisata).
 
+**Web app changed on 27 Dec:** five pages instead of one: map, Capture, My Reports, Public and About. They are listed in [section 3 of the architecture](ARCHITECTURE.md#3-user-flow).
+
 Technical reference: [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Roles
@@ -45,8 +47,8 @@ File ownership is listed in [AGENTS.md](AGENTS.md#ownership).
 
 **Mike**
 - [ ] Test the camera, GPS and wake lock on **one Android phone and one iPhone** over HTTPS
-- [ ] `capture.js`: take one photo with its GPS accuracy and send it to the API
-- [ ] Outline three pages: Capture, Review, Report
+- [x] `capture.js`: take one photo with its GPS accuracy and send it to the API
+- [x] Outline three pages: Capture, Review, Report
 
 **Razqa**
 - [ ] Call 021-3844444 before the holiday: is it active, does it accept WhatsApp, what does it ask for?
@@ -81,9 +83,9 @@ File ownership is listed in [AGENTS.md](AGENTS.md#ownership).
 - [ ] Replace placeholders one by one as Arif's and Razqa's parts arrive
 
 **Mike**
-- [ ] Review page: Correct, Change severity, Not a pothole
-- [ ] **Mark it yourself:** tap the pothole in the photo and choose a severity
-- [ ] Map for moving the pin, plus the "inside the toll road?" and "on this road?" questions
+- [x] Review page: Correct, Change severity, Not a pothole
+- [x] **Mark it yourself:** tap the pothole in the photo and choose a severity
+- [x] Map for moving the pin, plus the "inside the toll road?" and "on this road?" questions
 - [x] Report page: "Report via…" menu, Share, Copy, guide, Mark as sent
 
 **Razqa**

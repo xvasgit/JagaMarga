@@ -227,6 +227,43 @@ def patch_spot(spot_id: str, body: s.SpotPatch, token: Token = None):
         return db.get(conn, "spots", spot_id)
 
 
+@app.delete("/api/spots/{spot_id}", response_model=s.SpotDeleted)
+def delete_spot(spot_id: str, token: Token = None):
+    """Delete a spot for good, with its crop, its photo and the draft reports of the trip.
+
+    The photo stays while another spot needs it. Without photos, the trip is deleted as well.
+    """
+    with db.connect() as conn:
+        spot, trip = owned(conn, "spots", spot_id, token)
+        require_analyzed(trip)
+        report = spot["report_id"] and db.get(conn, "reports", spot["report_id"])
+        if report and report["status"] == "sent":
+            raise HTTPException(409, "This spot is in a report that was already sent")
+        db.delete_drafts(conn, trip["id"])
+
+        same_photo = [
+            x
+            for x in db.for_trip(conn, "spots", trip["id"])
+            if x["photo_id"] == spot["photo_id"] and x["id"] != spot_id
+        ]
+        # A dismissed spot is no reason to keep the photo.
+        photo_needed = any(x["status"] != "rejected" for x in same_photo)
+        gone = [spot] if photo_needed else [spot, *same_photo]
+        files = [db.crop_path(x["id"]) for x in gone]
+        for x in gone:
+            db.delete(conn, "spots", x["id"])
+        if not photo_needed:
+            files.append(db.photo_path(db.get(conn, "photos", spot["photo_id"])["file"]))
+            db.delete(conn, "photos", spot["photo_id"])
+        trip_deleted = not db.for_trip(conn, "photos", trip["id"])
+        if trip_deleted:
+            db.delete(conn, "trips", trip["id"])
+        # Inside the transaction: if a file cannot be deleted, the user can try again.
+        for file in files:
+            file.unlink(missing_ok=True)
+    return {"trip_deleted": trip_deleted}
+
+
 @app.post("/api/trips/{trip_id}/reports", response_model=list[s.Report], status_code=201)
 def create_reports(trip_id: str, token: Token = None):
     """Rebuild all drafts from the confirmed spots. Sent reports are left alone."""
@@ -284,8 +321,10 @@ def get_map():
         spots = db.public_spots(conn, MAP_LIMIT)
     result = []
     for spot in spots:
+        # A photo that shows no damage can show anything, such as a room. Keep it private.
+        seen = spot["source"] == "ai" or spot["severity_ai"] is not None
         path = db.crop_path(spot["id"])
-        crop = base64.b64encode(path.read_bytes()).decode() if path.exists() else None
+        crop = base64.b64encode(path.read_bytes()).decode() if seen and path.exists() else None
         result.append(
             {
                 "id": spot["id"],
@@ -294,11 +333,24 @@ def get_map():
                 "road_name": spot["road_name"],
                 "severity": spot["severity_final"],
                 "authority_name": spot["authority"]["name"],
+                "ai_confirmed": seen,
                 "crop": crop and f"data:image/jpeg;base64,{crop}",
             }
         )
     return result
 
 
+class WebFiles(StaticFiles):
+    """Browsers must ask for a newer version each time. Unchanged files are not sent again.
+
+    Without this, a browser can mix old and new scripts after an update, and the page breaks.
+    """
+
+    def file_response(self, *args, **kwargs):
+        response = super().file_response(*args, **kwargs)
+        response.headers["Cache-Control"] = "no-cache"
+        return response
+
+
 # Keep this last: it catches every address that is not part of the API.
-app.mount("/", StaticFiles(directory=ROOT / "web", html=True), name="web")
+app.mount("/", WebFiles(directory=ROOT / "web", html=True), name="web")

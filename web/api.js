@@ -62,6 +62,9 @@ export const addSpot = (tripId, spot) => json("POST", `/trips/${tripId}/spots`, 
 // changes: any of { status, severity_final, lat, lon, answer }
 export const patchSpot = (spotId, changes) => json("PATCH", `/spots/${spotId}`, changes);
 
+// Deletes the spot with its photo and draft reports. Returns { trip_deleted }.
+export const deleteSpot = (spotId) => json("DELETE", `/spots/${spotId}`);
+
 export const createReports = (tripId) => json("POST", `/trips/${tripId}/reports`);
 
 // changes: any of { status, ticket }

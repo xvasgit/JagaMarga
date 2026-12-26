@@ -58,7 +58,7 @@ flowchart TD
   class R,T,J,K au
 ```
 
-Green is web, orange is AI, purple is authority and channels. The backend connects them: `pipeline.py` runs steps 1 to 5 and builds the reports, `main.py` exposes the API, and `db.py` stores data in SQLite and photos in a folder. Confirmed spots also appear on the public map, except marks by hand in which the LLM saw no damage.
+Green is web, orange is AI, purple is authority and channels. The backend connects them: `pipeline.py` runs steps 1 to 5 and builds the reports, `main.py` exposes the API, and `db.py` stores data in SQLite and photos in a folder. Confirmed spots also appear on the public map (see 4.3 for marks by hand).
 
 ## 3. User flow
 
@@ -67,12 +67,24 @@ Green is web, orange is AI, purple is authority and channels. The backend connec
 | 1 | Open the app, allow camera and location | The app shows GPS accuracy | Location denied: the user places a pin |
 | 2 | **Take Photo** or **Record Trip** | Photo: 1 image. Recording: 2 frames per second, 90 seconds at most | Screen locks: recording stops, existing frames are used |
 | 3 | Wait for the analysis | Potholes are detected and merged into spots | Nothing found or analysis failed: go to "Mark it yourself" |
-| 4 | Review each spot | **Correct**, **Change severity** or **Not a pothole** | LLM failed: severity is empty and the user chooses |
-| 5 | Mark it yourself (optional) | The user taps the pothole and chooses a severity. The LLM checks the marked area | The LLM sees no damage or fails: a warning, and the spot stays off the public map |
-| 6 | Answer a location question (if needed) | "Inside the toll road?" or "On Jalan Ir. H. Juanda?" | "I don't know": labelled `uncertain` |
+| 4 | Review each spot | **Correct**, **Change severity** or **Not a pothole**. **Remove Spot** deletes a confirmed or dismissed spot with its photo and draft report | LLM failed: severity is empty and the user chooses |
+| 5 | Mark it yourself (optional) | The user taps the pothole and chooses a severity. The LLM checks the marked area | The LLM sees no damage or fails: a warning, and the photo is never public |
+| 6 | Answer a location question (if needed) | "Inside the toll road?" or "On Jalan Transyogi?" | "I don't know": labelled `uncertain` |
 | 7 | View the reports | One report per authority | - |
 | 8 | Send | Share to WhatsApp, or copy the text and follow the guide | Sharing not supported: download the photo and open WhatsApp |
 | 9 | Tap **Mark as sent** | Status and ticket number are saved | - |
+
+**Pages.** The backend serves each page as its own HTML file.
+
+| Address | Page | Steps |
+|---|---|---|
+| `/` | Public map of confirmed spots, with filters | - |
+| `/capture/` | Take a photo, upload one or record a trip | 1-3 |
+| `/reports/` | My Reports, with two tabs: **Review** and **Official Reports** | 4-9 |
+| `/roads/` | Public list of confirmed spots, grouped by authority | - |
+| `/about/` | How it works, what is covered, test results and team | - |
+
+The map and the list show what reporters confirmed. **Nobody checked these spots on site**, so the pages do not call them verified. The covered areas and channels are also written in the text of these pages: change them there too.
 
 **Safety:** the user starts recording before driving, with the phone in a holder. Nothing needs to be touched while driving. Review happens after stopping.
 
@@ -111,7 +123,7 @@ One LLM call per spot, not per photo. Only the **crop around the pothole** is se
 - This is our own definition, **not an official standard**. The report calls it an estimate confirmed by the reporter.
 - Code rejects any other value, and any description containing digits. A template sentence replaces it.
 - The answers of the AI and the user are stored separately (`severity_ai`, `severity_final`).
-- Potholes marked by hand are assessed too. Without an answer from the LLM (no damage seen, unclear photo or an error), the user is warned and the spot is **not shown on the public map**. It can still be reported.
+- Potholes marked by hand are assessed too. Without an answer from the LLM (no damage seen, unclear photo or an error), the user is warned. The spot can still be reported. The public map shows it only after its report is marked as sent, and **without the photo**, because a photo without damage can show anything, such as a room.
 
 ### 4.4 Deciding the authority
 
@@ -279,10 +291,11 @@ This lets four people work at the same time. **Announce every change in the team
 | `GET /api/trips/{id}` | - | `status`, `photos`, `spots` |
 | `POST /api/trips/{id}/spots` | `photo_id`, `box`, `severity_final` | New spot with `source: "user"`, already confirmed |
 | `PATCH /api/spots/{id}` | Any of `status`, `severity_final`, `lat` + `lon`, `answer` | Updated spot |
+| `DELETE /api/spots/{id}` | - | `trip_deleted` |
 | `POST /api/trips/{id}/reports` | - | List of reports, one per authority |
 | `PATCH /api/reports/{id}` | Any of `status`, `ticket` | Updated report |
 | `GET /api/photos/{id}` | - | Full photo |
-| `GET /api/map` | - | Confirmed spots with crops (public). Marks by hand only if the LLM saw damage |
+| `GET /api/map` | - | Confirmed spots (public). If the LLM did not see the damage in a mark by hand: only after the report is sent, with `ai_confirmed: false` and no crop |
 
 Every address except `POST /api/trips` and `GET /api/map` needs the `X-Trip-Token` header. The web app therefore loads photos with `fetch()`, not with `<img src>`. `web/api.js` does this already.
 
@@ -291,6 +304,7 @@ Every address except `POST /api/trips` and `GET /api/map` needs the `X-Trip-Toke
 - Photos can be added only before `analyze`. A `failed` analysis can be started again.
 - Confirming a spot without `severity_final` accepts the AI's suggestion. If there is none, the API answers `409`.
 - Moving the pin sets `accuracy_m` to 0, clears earlier answers and decides the authority again. A pin and an `answer` cannot be sent together.
+- Deleting a spot also deletes its crop, the trip's draft reports, and its photo if no other spot needs it. If no photo is left, the whole trip is deleted. Spots in a sent report cannot be deleted.
 - Reports include only confirmed spots. If one has no location or an open question, the API answers `409`.
 - Changing or adding a spot deletes the trip's draft reports, so request them again. Spots in a sent report cannot be changed.
 
@@ -310,10 +324,10 @@ Every address except `POST /api/trips` and `GET /api/map` needs the `X-Trip-Toke
   "photo_id": "p_42",
   "source": "ai",
   "boxes": [{ "box": [0.41, 0.62, 0.18, 0.09], "confidence": 0.82 }],
-  "lat": -6.37935,
-  "lon": 106.84923,
+  "lat": -6.37548,
+  "lon": 106.90900,
   "accuracy_m": 9,
-  "road_name": "Jalan Ir. H. Juanda",
+  "road_name": "Jalan Transyogi",
   "severity_ai": "moderate",
   "severity_final": null,
   "description": "Lubang terlihat di jalur kiri dan permukaannya terkelupas.",
@@ -330,7 +344,7 @@ Every address except `POST /api/trips` and `GET /api/map` needs the `X-Trip-Toke
 ```
 
 - `box` is `[x, y, width, height]`, from 0 to 1, measured from the top left of the image.
-- If `source` is `user`, then `confidence` is `null`. `severity_ai` is `null` when the LLM did not confirm damage, and the spot is then not on the map.
+- If `source` is `user`, then `confidence` is `null`. `severity_ai` is `null` when the LLM did not confirm damage.
 - `authority` is `null` until the spot has a location.
 - If a question is needed, `question` is `{ "type": "on_toll", "text": "Is the pothole inside the toll road?" }`, and `id`, `name`, `level` and `certainty` are `null`. The other type is `on_road`.
 - `answer` is `yes`, `no` or `unknown`.
@@ -381,13 +395,14 @@ def build_menu(authority_id: str, text: str, spots: list[dict]) -> list[dict]:
 
 ## 7. Repository
 
-One folder, one owner, so Git conflicts are rare. The exception is `authority/`: Adit owns the code and Razqa owns `channels.json`. Files marked `*` do not exist yet.
+One folder, one owner, so Git conflicts are rare. The exception is `authority/`: Adit owns the code and Razqa owns `channels.json`.
 
 ```text
 backend/      main.py, db.py, schemas.py, pipeline.py
 ai/           detector.py, grouping.py, severity.py, models/best.onnx
 authority/    road_authority.py, road_names.py, report_text.py, channels.json, data/
-web/          index.html, api.js, capture.js*, review.js*, report.js*, map.js*, sample/
+web/          index.html, home.js, api.js, capture.js, review.js, report.js, map.js, roads.js,
+              capture/, reports/, roads/, about/, components/, lib/, styles/, sample/
 scripts/      fetch_roads.py, smoke_test.py
 eval/         detection/, severity/, authority/, field/
 tests/        conftest.py, test_api.py, test_road_authority.py

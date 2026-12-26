@@ -101,7 +101,6 @@ export function mountShell(activeRoute) {
               <span class="rail-dot-badge trip-badge" hidden>0</span>
             </span>
             <span class="rail-label">My Reports</span>
-            <span class="nav-badge rail-inline-badge trip-badge" hidden>0</span>
           </a>
 
           <a
@@ -122,7 +121,7 @@ export function mountShell(activeRoute) {
               <span class="brand-mark" aria-hidden="true">${iconSvg(ICONS.brand, "icon-brand")}</span>
               <span class="brand-copy">
                 <span class="brand-title" translate="no">JagaMarga</span>
-                <span class="brand-subtitle">Jakarta, Depok &amp; Bekasi</span>
+                <span class="brand-subtitle">Jakarta &amp; Gunung Putri</span>
               </span>
             </a>
           </div>

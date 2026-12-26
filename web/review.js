@@ -1,13 +1,21 @@
 // Review panel inside the unified My Reports workspace: orchestrates SpotCard list
 // (Pending review, Confirmed (editable), Dismissed, Sent (locked)), ManualMarker, and Retry Analysis.
 
-import { addSpot, analyze, patchSpot, photoUrl, waitForAnalysis } from "./api.js";
+import {
+  addSpot,
+  analyze,
+  deleteSpot,
+  getTrip,
+  patchSpot,
+  photoUrl,
+  waitForAnalysis,
+} from "./api.js";
 import { createManualMarker } from "./components/manual-marker.js";
 import { createSpotCard, isUnconfirmedMark, UNCONFIRMED_MARK } from "./components/spot-card.js";
 import { setScopeChip, setStatusStrip } from "./lib/dom.js";
 import { loadCachedReports } from "./lib/storage.js";
 
-export function initReview({ onTripUpdated, onOpenReportsTab }) {
+export function initReview({ onTripUpdated, onTripDeleted, onOpenReportsTab }) {
   const emptyEl = document.getElementById("review-empty");
   const contentEl = document.getElementById("review-content");
   const btnOpenManual = document.getElementById("btn-open-manual");
@@ -70,6 +78,25 @@ export function initReview({ onTripUpdated, onOpenReportsTab }) {
       await onTripUpdated(currentTrip, { invalidatedDrafts: true });
     } catch (error) {
       setFeedback(`Update failed: ${error.message}`, "err");
+    }
+  }
+
+  async function removeSpot(spot, index) {
+    const question = `Delete spot #${index + 1}, its photo and its draft report? This cannot be undone.`;
+    if (!window.confirm(question)) return;
+    setFeedback("Deleting spot…", "neutral", { loading: true });
+    try {
+      const { trip_deleted: tripDeleted } = await deleteSpot(spot.id);
+      if (tripDeleted) {
+        await onTripDeleted(currentTrip);
+        return;
+      }
+      const updated = await getTrip(currentTrip.id);
+      setFeedback(`Spot #${index + 1} and its draft report were deleted.`, "ok");
+      await render(updated);
+      await onTripUpdated(updated, { invalidatedDrafts: true });
+    } catch (error) {
+      setFeedback(`Could not delete the spot: ${error.message}`, "err");
     }
   }
 
@@ -233,6 +260,7 @@ export function initReview({ onTripUpdated, onOpenReportsTab }) {
           isLocked: sentSpotIds.has(spot.id),
           registerMap: (map) => leafletMaps.push(map),
           onPatch: applySpotPatch,
+          onRemove: removeSpot,
           onWarn: (msg) => setFeedback(msg, "warn"),
         });
         spotsListEl.appendChild(card);

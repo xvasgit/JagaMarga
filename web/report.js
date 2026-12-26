@@ -1,6 +1,5 @@
 // Report panel inside the unified My Reports workspace: builds one Indonesian report per
-// road authority, shares text + photo via Web Share API (with Copy/Download fallback),
-// opens verified official portal links, and marks reports as sent (locking their spots).
+// road authority, shows the "Report via…" menu, and marks reports as sent (locking their spots).
 
 import { createReports, patchReport, photoUrl } from "./api.js";
 import { createChannelMenu } from "./components/channel-menu.js";

@@ -3,7 +3,7 @@
 // Google Maps links, and deep-links to focus the spot on the main Road Damage Map.
 
 import { getMap } from "./api.js";
-import { renderSkeletonCards, setScopeChip } from "./lib/dom.js";
+import { NOT_CONFIRMED_BY_AI, renderSkeletonCards, setScopeChip } from "./lib/dom.js";
 
 const SEVERITY_RANK = { severe: 3, moderate: 2, minor: 1 };
 const VALID_SEVERITIES = new Set(["all", "severe", "moderate", "minor"]);
@@ -187,7 +187,7 @@ export function initRoadsDirectory() {
       desc.className = "card-desc";
       desc.textContent =
         allSpots.length === 0
-          ? "Report and confirm a pothole to publish the first verified road damage entry."
+          ? "Report and confirm a pothole to publish the first road damage entry."
           : "Clear or adjust your search, authority, or severity filter to view other spots.";
       empty.append(title, desc);
       if (allSpots.length === 0) {
@@ -225,7 +225,7 @@ export function initRoadsDirectory() {
       } else {
         const fallback = document.createElement("div");
         fallback.className = "public-spot-media-empty";
-        fallback.textContent = "No crop preview";
+        fallback.textContent = spot.ai_confirmed ? "No crop preview" : NOT_CONFIRMED_BY_AI;
         media.appendChild(fallback);
       }
 

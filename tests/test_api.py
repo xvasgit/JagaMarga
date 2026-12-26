@@ -112,8 +112,8 @@ def test_undetected_pothole_can_be_marked_and_reported(client):
 
 
 @pytest.mark.parametrize("answer", [{"severity": None, "description": None}, None])
-def test_mark_without_visible_damage_stays_off_the_public_map(client, monkeypatch, answer):
-    """The LLM saw no damage, or it failed. The user can still report the spot."""
+def test_photo_without_visible_damage_is_never_public(client, monkeypatch, answer):
+    """The LLM saw no damage, or it failed. The map shows the spot once it was reported."""
     monkeypatch.setattr(pipeline, "assess", lambda _: answer)
     url, trip = run(client, MONAS, image=jpeg("black"))
     body = {"photo_id": trip["photos"][0]["id"], "box": [0, 0, 1, 1], "severity_final": "minor"}
@@ -122,6 +122,60 @@ def test_mark_without_visible_damage_stays_off_the_public_map(client, monkeypatc
     assert client.get("/api/map").json() == []
     [report] = client.post(f"{url}/reports").json()
     assert report_text.DEFAULT_DESCRIPTION in report["text"]
+    assert client.get("/api/map").json() == []
+    client.patch(f"/api/reports/{report['id']}", json={"status": "sent"})
+    [item] = client.get("/api/map").json()
+    assert (item["id"], item["ai_confirmed"], item["crop"]) == (spot["id"], False, None)
+
+
+def files(tmp_path):
+    return sorted(f.name for folder in ("photos", "crops") for f in (tmp_path / folder).iterdir())
+
+
+def test_deleting_the_only_spot_deletes_everything(client, tmp_path):
+    url, trip = run(client, MONAS)
+    [spot] = trip["spots"]
+    patch(client, spot, status="confirmed")
+    [report] = client.post(f"{url}/reports").json()
+    assert len(files(tmp_path)) == 2
+    assert client.delete(f"/api/spots/{spot['id']}").json() == {"trip_deleted": True}
+    assert files(tmp_path) == [] and client.get("/api/map").json() == []
+    assert client.get(url).status_code == 404
+    assert client.get(f"/api/photos/{spot['photo_id']}").status_code == 404
+    assert client.patch(f"/api/reports/{report['id']}", json={}).status_code == 404
+
+
+def test_deleting_a_spot_keeps_what_others_need(client, tmp_path):
+    url, trip = run(client, MONAS, SIDE_ROAD)
+    [first, second] = trip["spots"]
+    body = {"photo_id": first["photo_id"], "box": [0, 0, 1, 1], "severity_final": "minor"}
+    marked = client.post(f"{url}/spots", json=body).json()
+    patch(client, second, status="confirmed")
+    client.post(f"{url}/reports")
+
+    assert client.delete(f"/api/spots/{marked['id']}").json() == {"trip_deleted": False}
+    left = client.get(url).json()
+    assert [x["id"] for x in left["spots"]] == [first["id"], second["id"]]
+    assert len(left["photos"]) == 2  # The first spot still needs the photo
+    assert len(client.post(f"{url}/reports").json()) == 1
+
+    # A dismissed spot on the same photo goes with it.
+    marked = client.post(f"{url}/spots", json=body).json()
+    patch(client, first, status="rejected")
+    client.delete(f"/api/spots/{marked['id']}")
+    left = client.get(url).json()
+    assert [x["id"] for x in left["spots"]] == [second["id"]] and len(left["photos"]) == 1
+    assert files(tmp_path) == sorted([f"{second['photo_id']}.jpg", f"{second['id']}.jpg"])
+
+
+def test_spot_in_a_sent_report_cannot_be_deleted(client, tmp_path):
+    url, trip = run(client, MONAS)
+    [spot] = trip["spots"]
+    patch(client, spot, status="confirmed")
+    [report] = client.post(f"{url}/reports").json()
+    client.patch(f"/api/reports/{report['id']}", json={"status": "sent"})
+    assert client.delete(f"/api/spots/{spot['id']}").status_code == 409
+    assert len(files(tmp_path)) == 2
 
 
 @pytest.mark.parametrize(
@@ -259,6 +313,7 @@ def test_private_data_needs_the_right_token(client):
             {"photo_id": spot["photo_id"], "box": [0, 0, 1, 1], "severity_final": "minor"},
         ),
         ("PATCH", f"/api/spots/{spot['id']}", {"status": "rejected"}),
+        ("DELETE", f"/api/spots/{spot['id']}", None),
         ("POST", f"{url}/reports", None),
         ("PATCH", f"/api/reports/{report['id']}", {"status": "sent"}),
         ("GET", f"/api/photos/{spot['photo_id']}", None),
@@ -281,7 +336,7 @@ def test_public_map_exposes_only_safe_fields(client):
     del client.headers["X-Trip-Token"]
     [item] = client.get("/api/map").json()
     assert set(item) == {
-        "id", "lat", "lon", "road_name", "severity", "authority_name", "crop",
+        "id", "lat", "lon", "road_name", "severity", "authority_name", "ai_confirmed", "crop",
     }  # fmt: skip
     assert item["crop"].startswith("data:image/jpeg;base64,")
 
@@ -390,5 +445,14 @@ def test_server_does_not_start_without_road_data(tmp_path, monkeypatch):
         pass
 
 
-def test_web_page_is_served(client):
-    assert "JagaMarga" in client.get("/").text
+@pytest.mark.parametrize("page", ["/", "/capture/", "/reports/", "/roads/", "/about/"])
+def test_web_pages_are_served(client, page):
+    assert "JagaMarga" in client.get(page).text
+
+
+@pytest.mark.parametrize("file", ["/", "/api.js"])
+def test_browsers_check_for_new_web_files(client, file):
+    first = client.get(file)
+    again = client.get(file, headers={"If-None-Match": first.headers["etag"]})
+    assert (first.status_code, again.status_code) == (200, 304)
+    assert first.headers["cache-control"] == again.headers["cache-control"] == "no-cache"

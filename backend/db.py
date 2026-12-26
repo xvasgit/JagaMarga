@@ -129,6 +129,10 @@ def update(conn, table: str, row_id: str, values: dict) -> None:
         )
 
 
+def delete(conn, table: str, row_id: str) -> None:
+    conn.execute(f"DELETE FROM {table} WHERE id = ?", (row_id,))
+
+
 def get(conn, table: str, row_id: str) -> dict | None:
     row = conn.execute(f"SELECT * FROM {table} WHERE id = ?", (row_id,)).fetchone()
     return _decode(row) if row else None
@@ -160,13 +164,11 @@ def delete_drafts(conn, trip_id: str) -> None:
 
 
 def public_spots(conn, limit: int) -> list[dict]:
-    """Confirmed spots for the map. A mark by hand also needs an AI that saw the damage.
-
-    Without this, any photo that a user marks would be public at once.
-    """
+    """Confirmed spots for the map: those the AI saw, and those in a sent report."""
     rows = conn.execute(
         "SELECT * FROM spots WHERE status = 'confirmed' AND lat IS NOT NULL "
-        "AND (source = 'ai' OR severity_ai IS NOT NULL) "
+        "AND (source = 'ai' OR severity_ai IS NOT NULL "
+        "OR report_id IN (SELECT id FROM reports WHERE status = 'sent')) "
         "ORDER BY rowid DESC LIMIT ?",
         (limit,),
     )

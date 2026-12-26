@@ -25,6 +25,10 @@ export function clearCachedDraftReports(tripId) {
   saveCachedReports(tripId, kept);
 }
 
+export function clearCachedReports(tripId) {
+  localStorage.removeItem(cacheKey(tripId));
+}
+
 export function clearSavedTripSession() {
   localStorage.removeItem(TRIP_KEY);
 }
