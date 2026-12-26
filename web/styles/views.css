@@ -2245,3 +2245,16 @@
   color: var(--ok-text);
 }
 
+/* Past Reports on /reports/ */
+.past-reports {
+  margin-top: var(--space-5);
+}
+
+.past-reports summary {
+  cursor: pointer;
+  padding: 0.6rem 0;
+}
+
+.report-card-body > .btn-ghost {
+  align-self: flex-start;
+}

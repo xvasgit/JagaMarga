@@ -139,7 +139,7 @@ class Spot(BaseModel):
     authority: Authority | None = Field(description="Null until the spot has a location")
 
 
-class SpotDeleted(BaseModel):
+class Deleted(BaseModel):
     trip_deleted: bool = Field(description="True if no photo was left, so the trip is gone too")
 
 

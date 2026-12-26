@@ -81,3 +81,4 @@ def fixed_road_names(monkeypatch):
 
     monkeypatch.setattr(road_names, "look_up", look_up)
     monkeypatch.setattr(road_names, "village", lambda lat, lon: ("Desa Contoh", "Kota Contoh"))
+    monkeypatch.setattr(road_names, "region", lambda lat, lon: "Kota Contoh")

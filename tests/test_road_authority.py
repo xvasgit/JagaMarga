@@ -1,5 +1,9 @@
 """Rules of section 4.4 in ARCHITECTURE.md, on the invented roads of conftest.py."""
 
+import io
+import json
+from contextlib import closing
+
 import pytest
 
 from authority import road_authority, road_names
@@ -7,6 +11,7 @@ from authority.road_authority import decide, road_name, toll_id
 
 # Kept before conftest.py replaces them
 REAL_LOOK_UP, REAL_VILLAGE = road_names.look_up, road_names.village
+REAL_REGION = road_names.region
 M = 1 / 110_574  # One metre of latitude, in degrees
 
 
@@ -133,7 +138,8 @@ def test_names_are_cached_and_errors_pause_the_lookups(tmp_path, monkeypatch):
         calls.append(lat)
         if lat == 0:
             raise TimeoutError
-        return {"name": "Jalan Contoh", "motorway": False, "village": "Desa", "within": "Kota"}
+        place = {"name": "Jalan Contoh", "village": "Desa", "within": "Kota", "region": "Kota"}
+        return {**place, "motorway": False}
 
     monkeypatch.setattr(road_names, "fetch", fetch)
     assert REAL_LOOK_UP(1, 1) == REAL_LOOK_UP(1.00001, 1) == ("Jalan Contoh", False)
@@ -150,3 +156,37 @@ def test_missing_data_says_what_to_run(tmp_path, monkeypatch):
     road_authority.load_data.cache_clear()
     with pytest.raises(RuntimeError, match="scripts/fetch_roads.py"):
         decide(-6.20, 106.82, 9, {})
+
+
+@pytest.mark.parametrize(
+    ("address", "village", "region"),
+    [
+        # Shapes that OpenStreetMap really returned on 27 December 2026
+        ({"village": "Jakasampurna", "city": "Bekasi"}, "Jakasampurna", "Bekasi"),
+        ({"village": "Sertajaya", "regency": "Kab Bekasi"}, "Sertajaya", "Kabupaten Bekasi"),
+        ({"city_district": "Ilir Timur II", "city": "Palembang"}, "Ilir Timur II", "Palembang"),
+        (
+            {"village": "Tanjung Garbus I", "city": "Lubuk Pakam", "county": "Kabupaten Deli Serdang"},
+            "Tanjung Garbus I",
+            "Kabupaten Deli Serdang",
+        ),
+        ({}, None, None),
+    ],
+)
+def test_places_from_openstreetmap(monkeypatch, address, village, region):
+    answer = io.BytesIO(json.dumps({"category": "place", "address": address}).encode())
+    monkeypatch.setattr(road_names.urllib.request, "urlopen", lambda *_, **__: answer)
+    place = road_names.fetch(1, 1)
+    assert (place["village"], place["region"]) == (village, region)
+
+
+def test_old_cached_places_are_looked_up_again(tmp_path, monkeypatch):
+    monkeypatch.setenv("DATA_DIR", str(tmp_path))
+    monkeypatch.setattr(road_names, "_paused_until", 0.0)
+    monkeypatch.setattr(road_names, "INTERVAL_S", 0)
+    with closing(road_names._open_cache()) as cache, cache:
+        cache.execute("INSERT INTO places VALUES (?, ?)", ("1.0000,1.0000", '{"name": "Lama"}'))
+    monkeypatch.setattr(road_names, "fetch", lambda *_: {**road_names.UNKNOWN, "region": "Kota"})
+    assert REAL_REGION(1, 1) == "Kota"
+    monkeypatch.setattr(road_names, "fetch", None)  # Now it must come from the cache
+    assert REAL_REGION(1, 1) == "Kota"

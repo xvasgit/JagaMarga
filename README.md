@@ -1,8 +1,8 @@
 # JagaMarga
 
-> Working title. The final product name is not decided yet.
+JagaMarga is a mobile web app for reporting potholes. Users photograph or record a damaged road. The app finds the potholes, works out which authority manages the road, and prepares a report that users send themselves through the official channel.
 
-JagaMarga is a mobile web app for reporting potholes in Jakarta and in Gunung Putri, a district of Kabupaten Bogor. It also covers three single roads (Jalan Transyogi, Lembang-Ciater-Subang, and Rawa Buntu-Ciater Barat in Tangerang Selatan) and two housing estates (De Latinos and Legenda Wisata). Users photograph or record a damaged road. The app finds the potholes, works out which authority manages the road, and prepares a report that users send themselves through the official channel.
+**Where it works:** the working MVP is tested in Jakarta and West Java (Jawa Barat). Photos, detection and reports do not depend on the place, but the road authority is only known where we have road data: [these areas and roads](ARCHITECTURE.md#1-decisions). Elsewhere the app says that the authority is unknown, suggests the city or regency, and prepares the report for SP4N-LAPOR, the national complaint channel.
 
 Built for ForgeHacks December 2026, track **AI for Social Good**.
 
@@ -108,7 +108,8 @@ tests/        automated tests
 
 - Only the person who made a trip can open its full photos.
 - The public map shows a small crop around each confirmed pothole, its location and its authority. If the AI saw no damage in a pothole marked by hand, its photo is never public, and the map shows the spot only after its report was sent.
-- **Remove Spot** deletes a spot with its photo and draft report from the server. Spots in a sent report stay.
+- **Remove Spot** deletes a spot with its photo and draft report from the server. **Delete Report** does the same for a sent report, also for earlier reports on the same phone. It does not withdraw what an authority already received.
+- The team can remove any spot, such as a false report, at `/admin/`. This needs `ADMIN_KEY` in `.env`.
 - The coordinates of a spot are sent to Nominatim (OpenStreetMap) to find the road name. Nothing else is sent with them.
 - Only that crop is sent to the LLM, to suggest a severity. This includes potholes marked by hand. Google may use content sent through the free Gemini tier to improve its products.
 

@@ -5,9 +5,11 @@ import { mountShell } from "../components/shell.js";
 import { renderSkeletonCards } from "../lib/dom.js";
 import {
   clearCachedDraftReports,
-  clearCachedReports,
   clearSavedTripSession,
+  forgetTrip,
+  rememberTrip,
 } from "../lib/storage.js";
+import { initPastReports } from "../past-reports.js";
 import { initReport } from "../report.js";
 import { initReview } from "../review.js";
 
@@ -70,7 +72,38 @@ function showWorkspaceSkeleton() {
   renderSkeletonCards(reportsListEl, 1);
 }
 
+const pastReports = initPastReports();
+
+async function showTripDeleted(trip, message) {
+  forgetTrip(trip.id);
+  clearSavedTripSession();
+  activeTrip = null;
+  await reviewController.render(null);
+  await reportController.syncReports(null);
+  reviewEmptyEl.querySelector(".empty-title").textContent = message;
+  shell.updateTripBadges(0);
+  shell.refreshApiHealth();
+  pastReports.render();
+}
+
+async function showTrip(trip) {
+  activeTrip = trip;
+  tabCountReview.textContent = String(trip.spots.length);
+  shell.updateTripBadges(trip.spots.length);
+  await reviewController.render(trip);
+  const reports = await reportController.syncReports(trip);
+  tabCountReports.textContent = String(reports.length);
+}
+
 const reportController = initReport({
+  onReportDeleted: async (trip, { tripDeleted }) => {
+    if (tripDeleted) {
+      await showTripDeleted(trip, "Deleted: the report, its spots and its photos");
+      return;
+    }
+    await showTrip(await getTrip(trip.id));
+    shell.refreshApiHealth();
+  },
   onReportsChanged: async ({ markedSent, reports = [] } = {}) => {
     tabCountReports.textContent = String(reports.length);
     shell.refreshApiHealth();
@@ -87,17 +120,7 @@ const reportController = initReport({
 
 const reviewController = initReview({
   onOpenReportsTab: () => setTab("reports"),
-  onTripDeleted: async (trip) => {
-    clearCachedReports(trip.id);
-    clearSavedTripSession();
-    activeTrip = null;
-    await reviewController.render(null);
-    await reportController.syncReports(null);
-    reviewEmptyEl.querySelector(".empty-title").textContent =
-      "Deleted: the spot, its photo and its report";
-    shell.updateTripBadges(0);
-    shell.refreshApiHealth();
-  },
+  onTripDeleted: (trip) => showTripDeleted(trip, "Deleted: the spot, its photo and its report"),
   onTripUpdated: async (trip, { invalidatedDrafts } = {}) => {
     activeTrip = trip;
     tabCountReview.textContent = String(trip.spots.length);
@@ -113,6 +136,8 @@ const reviewController = initReview({
 
 async function loadSavedTrip() {
   const saved = currentTrip();
+  rememberTrip(saved);
+  pastReports.render(saved?.trip_id);
   if (!saved?.trip_id) {
     activeTrip = null;
     await reviewController.render(null);
@@ -121,13 +146,7 @@ async function loadSavedTrip() {
   }
   showWorkspaceSkeleton();
   try {
-    const trip = await getTrip(saved.trip_id);
-    activeTrip = trip;
-    tabCountReview.textContent = String(trip.spots.length);
-    shell.updateTripBadges(trip.spots.length);
-    await reviewController.render(trip);
-    const reports = await reportController.syncReports(trip);
-    tabCountReports.textContent = String(reports.length);
+    await showTrip(await getTrip(saved.trip_id));
     setTab(activeTab, { syncHistory: false });
   } catch {
     activeTrip = null;
@@ -151,13 +170,7 @@ btnRefreshTrip.addEventListener("click", async () => {
   if (!saved?.trip_id) return;
   btnRefreshTrip.disabled = true;
   try {
-    const trip = await getTrip(saved.trip_id);
-    activeTrip = trip;
-    tabCountReview.textContent = String(trip.spots.length);
-    shell.updateTripBadges(trip.spots.length);
-    await reviewController.render(trip);
-    const reports = await reportController.syncReports(trip);
-    tabCountReports.textContent = String(reports.length);
+    await showTrip(await getTrip(saved.trip_id));
     reviewController.setFeedback("Trip refreshed from server.", "ok");
   } catch (error) {
     reviewController.setFeedback(`Refresh failed: ${error.message}`, "err");

@@ -13,7 +13,7 @@ This document describes the **target design**. The status table in [README.md](R
 | Input | Take a photo **or record** directly in the web app |
 | Location | Phone GPS at the moment of capture |
 | Recording | Saved as **2 frames per second**, not as a video file |
-| Coverage | **Jakarta and Gunung Putri (Kabupaten Bogor)**, plus three single roads and two housing estates, listed below |
+| Coverage | Potholes can be reported **anywhere**. The working MVP is tested in **Jakarta and West Java**. The road authority is only decided where we have road data, listed below. Elsewhere it stays unknown and the report goes to SP4N-LAPOR |
 | Severity | AI suggests, the user confirms or changes |
 | Nothing detected | The user marks the pothole, and the flow continues |
 | Questions | The user is asked only what they can see, such as "Is the pothole inside the toll road?" |
@@ -22,7 +22,7 @@ This document describes the **target design**. The status table in [README.md](R
 
 **Why frames instead of video?** Video formats differ between browsers, the files are large, and GPS is stored separately. With frames, photos and recordings follow the same path.
 
-**Why Gunung Putri?** In Jakarta there are practically two options: a toll operator or Dinas Bina Marga DKI. Gunung Putri, a district of Kabupaten Bogor, has toll, national, provincial and regency roads close together, so it shows why the authority is hard to guess. Testing and the demo focus on Jakarta Selatan and Gunung Putri. The same rules apply to all of Jakarta except Kepulauan Seribu.
+**Where the authority is known.** Two areas: all of Jakarta except Kepulauan Seribu, and Gunung Putri, a district of Kabupaten Bogor in West Java. In Jakarta there are practically two options: a toll operator or Dinas Bina Marga DKI. Gunung Putri has toll, national, provincial and regency roads close together, so it shows why the authority is hard to guess. Three single roads and two housing estates are added to these areas.
 
 **Single roads (corridors).** Three roads are also covered outside those areas. Only the road itself is covered, up to 50 m from its line, not the cities it passes through.
 
@@ -83,6 +83,7 @@ Green is web, orange is AI, purple is authority and channels. The backend connec
 | `/reports/` | My Reports, with two tabs: **Review** and **Official Reports** | 4-9 |
 | `/roads/` | Public list of confirmed spots, grouped by authority | - |
 | `/about/` | How it works, what is covered, test results and team | - |
+| `/admin/` | Remove any public spot with the admin key. Not linked from other pages | - |
 
 The map and the list show what reporters confirmed. **Nobody checked these spots on site**, so the pages do not call them verified. The covered areas and channels are also written in the text of these pages: change them there too.
 
@@ -198,6 +199,7 @@ The report is a template, and the AI contributes only the description. Below it,
 
 - SP4N-LAPOR **cannot be filled in by a link** and has no public API that we found. We checked the code of its form on 26 December 2026. Its lists of places, offices and categories are searched by the user, so the menu gives the words to search for.
 - The village name comes from OpenStreetMap and can be wrong, for example "BSD City" in De Latinos.
+- Outside the covered areas, SP4N-LAPOR gets the city or regency from OpenStreetMap as a **suggested** office. The road can also belong to the province or the ministry, so the authority stays `unsupported` and `uncertain`.
 - **The system never sends anything by itself.** There are no bots.
 
 Example report. It is in Indonesian because Indonesian officials read it:
@@ -294,23 +296,27 @@ This lets four people work at the same time. **Announce every change in the team
 | `DELETE /api/spots/{id}` | - | `trip_deleted` |
 | `POST /api/trips/{id}/reports` | - | List of reports, one per authority |
 | `PATCH /api/reports/{id}` | Any of `status`, `ticket` | Updated report |
+| `DELETE /api/reports/{id}` | - | `trip_deleted`. Only for a sent report |
+| `DELETE /api/admin/spots/{id}` | `X-Admin-Key` header | `trip_deleted`. Works for every spot |
 | `GET /api/photos/{id}` | - | Full photo |
 | `GET /api/map` | - | Confirmed spots (public). If the LLM did not see the damage in a mark by hand: only after the report is sent, with `ai_confirmed: false` and no crop |
 
-Every address except `POST /api/trips` and `GET /api/map` needs the `X-Trip-Token` header. The web app therefore loads photos with `fetch()`, not with `<img src>`. `web/api.js` does this already.
+Every address except `POST /api/trips`, `GET /api/map` and the admin address needs the `X-Trip-Token` header. The web app therefore loads photos with `fetch()`, not with `<img src>`. `web/api.js` does this already.
 
 **Behavior**
 - `track` is a list of `{ "t": epoch ms, "lat", "lon", "accuracy_m" }`. Send `[]` if there is no GPS. On a retry, `[]` keeps the first track.
 - Photos can be added only before `analyze`. A `failed` analysis can be started again.
 - Confirming a spot without `severity_final` accepts the AI's suggestion. If there is none, the API answers `409`.
 - Moving the pin sets `accuracy_m` to 0, clears earlier answers and decides the authority again. A pin and an `answer` cannot be sent together.
-- Deleting a spot also deletes its crop, the trip's draft reports, and its photo if no other spot needs it. If no photo is left, the whole trip is deleted. Spots in a sent report cannot be deleted.
+- Deleting a spot also deletes its crop, the trip's draft reports, and its photo if no other spot needs it. If no photo is left, the whole trip is deleted. Spots in a sent report cannot be deleted one by one.
+- The reporter can delete a whole sent report, with its spots and the photos that no other spot needs. The authority keeps what it already received. The web app keeps the tokens of earlier trips on the phone for this.
+- The admin can delete any spot. The key is `ADMIN_KEY` in `.env`; without a key of 16 characters or more, the address answers `503`.
 - Reports include only confirmed spots. If one has no location or an open question, the API answers `409`.
 - Changing or adding a spot deletes the trip's draft reports, so request them again. Spots in a sent report cannot be changed.
 
 | Status | Meaning |
 |---|---|
-| `401` | The token header is missing |
+| `401` | The token header is missing, or the admin key is wrong |
 | `404` | Not found, or the token belongs to another trip |
 | `409` | Not possible in the current state; `detail` explains why |
 | `413`, `415` | Too large or too many, or not a JPEG |
