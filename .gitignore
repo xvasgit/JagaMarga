@@ -12,6 +12,7 @@
 # Raw road data. Its licence is not stated, so commit the download script only.
 /authority/data/*
 !/authority/data/README.md
+!/authority/data/extra_roads.geojson
 /gis/
 
 # Training data and heavy weights. Only ai/models/best.onnx is committed.

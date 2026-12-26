@@ -159,9 +159,14 @@ def delete_drafts(conn, trip_id: str) -> None:
     conn.execute("DELETE FROM reports WHERE trip_id = ? AND status = 'draft'", (trip_id,))
 
 
-def confirmed_spots(conn, limit: int) -> list[dict]:
+def public_spots(conn, limit: int) -> list[dict]:
+    """Confirmed spots for the map. A mark by hand also needs an AI that saw the damage.
+
+    Without this, any photo that a user marks would be public at once.
+    """
     rows = conn.execute(
         "SELECT * FROM spots WHERE status = 'confirmed' AND lat IS NOT NULL "
+        "AND (source = 'ai' OR severity_ai IS NOT NULL) "
         "ORDER BY rowid DESC LIMIT ?",
         (limit,),
     )

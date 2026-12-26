@@ -514,6 +514,15 @@
   color: var(--text-secondary);
 }
 
+.spot-warning {
+  margin: 0;
+  padding: 0.65rem 0.85rem;
+  border-radius: var(--radius-sm);
+  background: var(--warn-bg);
+  color: var(--warn-text);
+  font-size: 0.88rem;
+}
+
 /* Report View */
 .reports-list {
   display: grid;
@@ -558,6 +567,100 @@
   display: flex;
   flex-direction: column;
   gap: 0.3rem;
+}
+
+/* "Report via..." menu */
+.channel-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.channel-heading {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.channel {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+
+.channel[open] {
+  border-color: var(--accent);
+}
+
+.channel-summary {
+  min-height: var(--touch-min);
+  padding: 0.6rem 0.85rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  cursor: pointer;
+  list-style: none;
+}
+
+.channel-summary::-webkit-details-marker {
+  display: none;
+}
+
+.channel-summary::after {
+  content: "▾";
+  color: var(--text-muted);
+}
+
+.channel[open] > .channel-summary::after {
+  transform: rotate(180deg);
+}
+
+.channel-title {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.channel-body {
+  padding: 0 0.85rem 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.copy-field {
+  padding: 0.6rem 0;
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.copy-field-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* The long report text is already shown above, so three lines are enough here. */
+.copy-field-value {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+
+.copy-btn {
+  flex-shrink: 0;
+}
+
+.copy-btn.is-copied {
+  background: var(--ok-bg);
+  color: var(--ok-text);
 }
 
 .sent-form {

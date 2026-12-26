@@ -12,9 +12,9 @@ const VIDEO_MAX_SECONDS = 90;
 const VIDEO_MAX_FRAMES = 180;
 const UPLOAD_BATCH_SIZE = 10;
 
-// Demo coordinate along Jalan Ir. H. Juanda (Depok) so judges can test road questions too.
+// Demo point on Jalan Letda Natsir (Gunung Putri), so judges can test a road question too.
 const SAMPLE_PHOTO_PATH = "./sample/sample.jpg";
-const SAMPLE_DEMO_FIX = { lat: -6.37935, lon: 106.84923, accuracy_m: 9 };
+const SAMPLE_DEMO_FIX = { lat: -6.39648, lon: 106.93845, accuracy_m: 9 };
 
 export function initCapture({ onTripAnalyzed }) {
   const videoEl = document.getElementById("camera-video");

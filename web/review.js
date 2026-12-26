@@ -3,7 +3,7 @@
 
 import { addSpot, analyze, patchSpot, photoUrl, waitForAnalysis } from "./api.js";
 import { createManualMarker } from "./components/manual-marker.js";
-import { createSpotCard } from "./components/spot-card.js";
+import { createSpotCard, isUnconfirmedMark, UNCONFIRMED_MARK } from "./components/spot-card.js";
 import { setStatusStrip } from "./lib/dom.js";
 
 export function initReview({ onTripUpdated, onProceedToReport }) {
@@ -34,10 +34,11 @@ export function initReview({ onTripUpdated, onProceedToReport }) {
   const manualMarker = createManualMarker({
     onSubmitSpot: async (spotPayload) => {
       if (!currentTrip) return;
-      setFeedback("Saving marked pothole...");
+      setFeedback("Checking the marked area with AI...");
       const created = await addSpot(currentTrip.id, spotPayload);
       currentTrip.spots.push(created);
-      setFeedback("Pothole spot added and confirmed.", "ok");
+      if (isUnconfirmedMark(created)) setFeedback(UNCONFIRMED_MARK, "warn");
+      else setFeedback("Pothole spot added and confirmed.", "ok");
       await render(currentTrip);
       onTripUpdated(currentTrip, { invalidatedDrafts: true });
     },

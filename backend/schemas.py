@@ -12,7 +12,7 @@ TripStatus = Literal["uploading", "analyzing", "ready", "failed"]
 Severity = Literal["minor", "moderate", "severe"]
 SpotStatus = Literal["pending", "confirmed", "rejected"]
 Certainty = Literal["matched", "inferred", "uncertain"]
-Level = Literal["toll", "national", "provincial", "city"]
+Level = Literal["toll", "national", "provincial", "city", "regency", "estate"]
 Answer = Literal["yes", "no", "unknown"]
 
 Unit = Annotated[float, Field(ge=0, le=1)]
@@ -147,6 +147,23 @@ class Trip(BaseModel):
     spots: list[Spot]
 
 
+class FormField(BaseModel):
+    """One field of the form on the channel's website, ready to copy."""
+
+    label: str
+    value: str
+    note: str | None
+
+
+class Channel(BaseModel):
+    id: str
+    name: str
+    type: Literal["whatsapp", "website", "app", "office"]
+    url: str | None = Field(description="For WhatsApp, the chat with the report text filled in")
+    guide: list[str]
+    fields: list[FormField]
+
+
 class Report(BaseModel):
     id: str
     trip_id: str
@@ -154,6 +171,7 @@ class Report(BaseModel):
     channel_id: str
     text: str
     guide: list[str]
+    channels: list[Channel] = Field(description="Best one first")
     status: Literal["draft", "sent"]
     ticket: str | None
     spot_ids: list[str]

@@ -1,18 +1,21 @@
 import io
+import json
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
 
-from authority import report_text
+from authority import report_text, road_authority, road_names
 from backend import db, pipeline
 from backend.main import app
 
 T0 = 1_798_160_400_000  # An arbitrary moment, in epoch ms
 MONAS = (-6.1754, 106.8272)
-DEPOK = (-6.40, 106.82)
-TOLL = (-6.2921, 106.8)
-JUANDA = (-6.37935, 106.84923)
+# These match the invented roads in conftest.py.
+TOLL = (-6.3001, 106.81)
+MAIN_ROAD = (-6.4001, 106.91)
+SIDE_ROAD = (-6.42, 106.91)
 BANDUNG = (-6.9175, 107.6191)
 
 
@@ -82,13 +85,13 @@ def test_photo_flow_from_capture_to_sent_report(client):
 
 
 def test_one_report_per_authority(client):
-    url, trip = run(client, MONAS, DEPOK, MONAS)
+    url, trip = run(client, MONAS, SIDE_ROAD, MONAS)
     for spot in trip["spots"]:
         patch(client, spot, status="confirmed")
     reports = client.post(f"{url}/reports").json()
     assert {r["authority"]["id"]: len(r["spot_ids"]) for r in reports} == {
         "dki_bina_marga": 2,
-        "depok_pu": 1,
+        "bogor_pu": 1,
     }
 
 
@@ -101,8 +104,22 @@ def test_undetected_pothole_can_be_marked_and_reported(client):
         "severity_final": "severe",
     }
     spot = client.post(f"{url}/spots", json=body).json()
-    assert spot["source"] == "user" and spot["severity_ai"] is None
-    assert spot["boxes"][0]["confidence"] is None
+    assert spot["source"] == "user" and spot["boxes"][0]["confidence"] is None
+    assert (spot["severity_ai"], spot["severity_final"]) == ("moderate", "severe")
+    assert [x["id"] for x in client.get("/api/map").json()] == [spot["id"]]
+    [report] = client.post(f"{url}/reports").json()
+    assert "berat" in report["text"] and spot["description"] in report["text"]
+
+
+@pytest.mark.parametrize("answer", [{"severity": None, "description": None}, None])
+def test_mark_without_visible_damage_stays_off_the_public_map(client, monkeypatch, answer):
+    """The LLM saw no damage, or it failed. The user can still report the spot."""
+    monkeypatch.setattr(pipeline, "assess", lambda _: answer)
+    url, trip = run(client, MONAS, image=jpeg("black"))
+    body = {"photo_id": trip["photos"][0]["id"], "box": [0, 0, 1, 1], "severity_final": "minor"}
+    spot = client.post(f"{url}/spots", json=body).json()
+    assert spot["status"] == "confirmed" and spot["severity_ai"] is None
+    assert client.get("/api/map").json() == []
     [report] = client.post(f"{url}/reports").json()
     assert report_text.DEFAULT_DESCRIPTION in report["text"]
 
@@ -110,12 +127,12 @@ def test_undetected_pothole_can_be_marked_and_reported(client):
 @pytest.mark.parametrize(
     ("place", "answer", "authority_id", "certainty"),
     [
-        (TOLL, "yes", "toll_demo", "matched"),
+        (TOLL, "yes", "toll_contoh_marga", "matched"),
         (TOLL, "no", "dki_bina_marga", "matched"),
         (TOLL, "unknown", "dki_bina_marga", "uncertain"),
-        (JUANDA, "yes", "national_pu", "matched"),
-        (JUANDA, "no", "depok_pu", "inferred"),
-        (JUANDA, "unknown", "national_pu", "uncertain"),
+        (MAIN_ROAD, "yes", "national_pu", "matched"),
+        (MAIN_ROAD, "no", "bogor_pu", "inferred"),
+        (MAIN_ROAD, "unknown", "national_pu", "uncertain"),
     ],
 )
 def test_question_must_be_answered_before_reporting(
@@ -191,6 +208,7 @@ def test_failed_analysis_can_be_retried_or_skipped(client, monkeypatch):
     trip = client.get(url).json()
     assert trip["status"] == "ready"
     assert sorted(x["source"] for x in trip["spots"]) == ["ai", "user"]
+    assert trip["photos"][0]["lat"] == MONAS[0]  # The retry sent no track
 
 
 def test_restart_releases_a_stuck_analysis(client):
@@ -280,13 +298,96 @@ def test_photo_position_is_interpolated():
     assert pipeline.locate([], 2000)["lat"] is None
 
 
-def test_verified_channel_is_preferred(tmp_path, monkeypatch):
-    assert report_text.pick_channel("dki_bina_marga")[0] == "sp4n_lapor"
-    text = report_text.CHANNELS_FILE.read_text(encoding="utf-8")
-    changed = tmp_path / "channels.json"
-    changed.write_text(text.replace('"verified": false', '"verified": true'), encoding="utf-8")
-    monkeypatch.setattr(report_text, "CHANNELS_FILE", changed)
-    assert report_text.pick_channel("dki_bina_marga")[0] == "dki_hotline"
+def test_verified_channels_come_first_then_the_fallback(tmp_path, monkeypatch):
+    """Uses its own channels, so checking a real contact never breaks this test."""
+
+    def channel(verified):
+        return {"verified": verified, "guide": []}
+
+    config = {
+        "fallback": "fallback",
+        "estate_fallback": "estate",
+        "authorities": {"mixed": ["unchecked", "checked"], "listed": ["checked", "fallback"]},
+        "channels": {
+            "fallback": channel(True),
+            "estate": channel(False),
+            "unchecked": channel(False),
+            "checked": channel(True),
+        },
+    }
+    file = tmp_path / "channels.json"
+    file.write_text(json.dumps(config), encoding="utf-8")
+    monkeypatch.setattr(report_text, "CHANNELS_FILE", file)
+
+    def ids(authority_id):
+        return [channel_id for channel_id, _ in report_text.channels_for(authority_id)]
+
+    assert ids("mixed") == ids("listed") == ["checked", "fallback"]
+    assert ids("not_listed") == ["fallback"]
+    assert ids("estate_contoh") == ["estate"]  # Never sent to the government
+
+
+def test_report_menu_is_ready_to_use(client):
+    url, trip = run(client, MAIN_ROAD, MAIN_ROAD)
+    for spot in trip["spots"]:
+        patch(client, spot, answer="yes")
+        patch(client, spot, status="confirmed")
+    [report] = client.post(f"{url}/reports").json()
+    whatsapp, lapor = report["channels"]
+
+    chat = urlsplit(whatsapp["url"])
+    assert (whatsapp["id"], chat.netloc) == ("pu_whatsapp", "wa.me")
+    assert chat.path == "/6281510000158" and parse_qs(chat.query)["text"] == [report["text"]]
+
+    assert lapor["id"] == "sp4n_lapor" and lapor["url"] == "https://www.lapor.go.id"
+    fields = {field["label"]: field["value"] for field in lapor["fields"]}
+    assert fields == {
+        "Judul Laporan": "2 titik jalan berlubang di Jalan Contoh",
+        "Isi Laporan": report["text"],
+        "Tanggal Kejadian": "25-12-2026",
+        "Lokasi Kejadian": "Desa Contoh",
+        "Instansi Tujuan": "Kementerian Pekerjaan Umum",
+        "Kategori Laporan": "Jalan Berlubang",
+    }
+
+    sent = client.patch(f"/api/reports/{report['id']}", json={"status": "sent"}).json()
+    assert sent["channels"] == report["channels"]
+
+
+def test_forms_work_without_a_place_name(monkeypatch):
+    monkeypatch.setattr(road_names, "village", lambda lat, lon: (None, ""))
+    spot = {"road_name": None, "lat": -6.45, "lon": 106.91, "taken_at": 0}
+    menu = {c["id"]: c["fields"] for c in report_text.build_menu("west_java_pu", "Teks", [spot])}
+    assert menu["sp4n_lapor"][0]["value"] == "Jalan berlubang"
+    labels = [field["label"] for field in menu["sp4n_lapor"] + menu["teman_jabar"]]
+    assert "Lokasi Kejadian" not in labels and "Alamat Lokasi" not in labels
+
+
+def test_real_channels_file_is_consistent():
+    config = json.loads(report_text.CHANNELS_FILE.read_text(encoding="utf-8"))
+    used = {config["fallback"], config["estate_fallback"]}.union(*config["authorities"].values())
+    assert used <= set(config["channels"])
+    for channel in config["channels"].values():
+        assert isinstance(channel["verified"], bool) and isinstance(channel["guide"], list)
+        assert channel["type"] in ("whatsapp", "website", "app", "office")
+        if channel["verified"]:
+            assert channel["guide"] and channel["source"] and channel["checked_on"]
+
+
+def test_confirmed_toll_road_is_named_in_the_report(client):
+    url, trip = run(client, TOLL)
+    [spot] = trip["spots"]
+    patch(client, spot, status="confirmed")
+    assert patch(client, spot, answer="yes").json()["road_name"] == "Tol Contoh"
+    [report] = client.post(f"{url}/reports").json()
+    assert "PT Contoh Marga" in report["text"] and "1. Tol Contoh," in report["text"]
+
+
+def test_server_does_not_start_without_road_data(tmp_path, monkeypatch):
+    monkeypatch.setattr(road_authority, "DATA_FILE", tmp_path / "missing.geojson")
+    road_authority.load_data.cache_clear()
+    with pytest.raises(RuntimeError, match="fetch_roads.py"), TestClient(app):
+        pass
 
 
 def test_web_page_is_served(client):

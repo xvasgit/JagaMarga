@@ -1,6 +1,6 @@
 // Shared DOM, formatting, and SVG helpers used across views and components.
 
-export const DEFAULT_MAP_CENTER = [-6.28, 106.83]; // Jakarta / Depok / Bekasi overview
+export const DEFAULT_MAP_CENTER = [-6.28, 106.83]; // Jakarta Selatan
 
 export const CERTAINTY_PREFIX = {
   matched: "Managed by",

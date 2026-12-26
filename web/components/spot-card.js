@@ -4,6 +4,12 @@
 import { createBboxSvg, formatAuthority, formatCoords } from "../lib/dom.js";
 import { createPinPicker } from "./pin-picker.js";
 
+export const UNCONFIRMED_MARK =
+  "The AI did not confirm road damage here, so this spot stays off the public map. Check the box and photo. You can still report it.";
+
+// The server keeps these off the public map.
+export const isUnconfirmedMark = (spot) => spot.source === "user" && !spot.severity_ai;
+
 export function createSpotCard({ spot, index, loadedPhotoUrl, registerMap, onPatch, onWarn }) {
   const card = document.createElement("article");
   card.className = `spot-card is-${spot.status}`;
@@ -70,6 +76,13 @@ export function createSpotCard({ spot, index, loadedPhotoUrl, registerMap, onPat
   }
 
   body.append(headerRow, dl);
+
+  if (isUnconfirmedMark(spot)) {
+    const warning = document.createElement("p");
+    warning.className = "spot-warning";
+    warning.textContent = UNCONFIRMED_MARK;
+    body.appendChild(warning);
+  }
 
   // Road / toll authority question (if open)
   if (spot.authority?.question) {

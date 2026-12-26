@@ -6,6 +6,11 @@
   box-sizing: border-box;
 }
 
+/* Classes such as .btn set their own display, which would win over the hidden attribute. */
+[hidden] {
+  display: none !important;
+}
+
 html,
 body {
   margin: 0;
@@ -49,6 +54,11 @@ body {
   display: flex;
   align-items: center;
   gap: 0.65rem;
+  min-width: 0;
+}
+
+/* Lets the subtitle shorten itself instead of running under the status pill. */
+.brand > div {
   min-width: 0;
 }
 

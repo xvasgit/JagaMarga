@@ -5,7 +5,5 @@ pillow==13.0.0
 pydantic==2.14.4
 python-dotenv==1.2.4
 python-multipart==0.0.37
+shapely==2.2.0
 uvicorn==0.58.0
-
-# Add these, pinned, together with the code that needs them:
-#   shapely       authority/road_authority.py and scripts/fetch_roads.py

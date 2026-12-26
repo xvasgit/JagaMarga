@@ -5,6 +5,8 @@ From Wednesday 23 Dec to **Friday 25 Dec 2026, 23:59 WIB**, when features are fr
 - Internal submission target: 27 Dec, 18:00 WIB
 - ForgeHacks deadline: **28 Dec, 00:00 WIB** (27 Dec, 12:00 ET)
 
+**Coverage changed on 26 Dec:** Jakarta and Gunung Putri (Kabupaten Bogor) instead of Jakarta, Depok and Bekasi. Testing and the demo focus on Jakarta Selatan and Gunung Putri. Also covered: three single roads (Jalan Transyogi / Alternatif Cibubur, Lembang-Ciater-Subang, and Rawa Buntu-Ciater Barat in Tangerang Selatan) and two housing estates (De Latinos and Legenda Wisata).
+
 Technical reference: [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Roles
@@ -71,8 +73,8 @@ File ownership is listed in [AGENTS.md](AGENTS.md#ownership).
 
 **Adit**
 - [x] `pipeline.py`: detection, spots, severity, authority
-- [ ] `fetch_roads.py` and real `road_authority.py`, with reasons and certainty
-- [ ] Road names from Nominatim, cached, at most 1 request per second
+- [x] `fetch_roads.py` and real `road_authority.py`, with reasons and certainty
+- [x] Road names from Nominatim, cached, at most 1 request per second
 - [x] `report_text.py`: one report per authority, using `channels.json`
 - [x] Trip tokens, upload limits, crops for the public map
 - [x] Photo position from the GPS track
@@ -82,12 +84,12 @@ File ownership is listed in [AGENTS.md](AGENTS.md#ownership).
 - [ ] Review page: Correct, Change severity, Not a pothole
 - [ ] **Mark it yourself:** tap the pothole in the photo and choose a severity
 - [ ] Map for moving the pin, plus the "inside the toll road?" and "on this road?" questions
-- [ ] Report page: Share, Copy, guide, Mark as sent
+- [x] Report page: "Report via…" menu, Share, Copy, guide, Mark as sent
 
 **Razqa**
 - [ ] Finish the channel research and fill in `channels.json`
 - [ ] Write step-by-step guides for JAKI, SP4N-LAPOR and Teman Jabar
-- [ ] Prepare 30 test points with answers taken from the official decrees
+- [ ] Prepare 30 test points in Jakarta Selatan and Gunung Putri, with answers taken from the official decrees
 
 **Check at 21:00:** someone other than Mike completes the photo flow on their own phone, without help. If it fails, **video mode waits** until the photo flow works.
 
@@ -96,7 +98,7 @@ File ownership is listed in [AGENTS.md](AGENTS.md#ownership).
 **Goal: video mode works, the app is tested on real roads, then features are frozen.**
 
 **Morning (07:00-11:00): field test of the photo flow, led by Razqa with Mike**
-- [ ] Visit 10-20 potholes, covering Jakarta and Depok or Bekasi if possible
+- [ ] Visit 10-20 potholes, covering Jakarta Selatan and Gunung Putri if possible
 - [ ] For each one, note: detected? location right? authority right? problems?
 - [ ] Record the screen and the road for the demo video
 - [ ] Stop somewhere safe. The person holding the phone is not the driver
@@ -124,10 +126,11 @@ Target: Jakarta by Thursday 12:00, the rest by Thursday 17:00. **None of these s
 | Dinas Bina Marga DKI Jakarta | 021-3844444, JAKI | Is the number active? Does it accept photos on WhatsApp? |
 | Pemprov DKI Jakarta | `dki@jakarta.go.id`, WhatsApp 0811-1272-206 | Does it still accept road damage reports? |
 | Kementerian PU (national roads) | SP4N-LAPOR, Jalan Kita, call center 158 | Which channel accepts public reports? |
-| Dinas PU Provinsi Jawa Barat | Teman Jabar, Sapawarga | Is an account needed? Can photos and locations be attached? |
-| DPUPR Kota Depok | None | Official website and social media, then phone |
-| DBMSDA Kota Bekasi | None | Official website and social media, then phone |
-| Toll operators | Jasa Marga 133 | Call centers of the other operators in our area |
+| Dinas Bina Marga dan Penataan Ruang Provinsi Jawa Barat | Teman Jabar, Sapawarga | Answered on 26 Dec for Teman Jabar: login needed (Google works); asks for name, email, phone and KTP number; one pin on the map; photo and video. Still open: does it give a ticket number? |
+| Dinas PUPR Kabupaten Bogor (`bogor_pu`) | None | Official website and social media, then phone |
+| City of Tangerang Selatan (`south_tangerang_pu`) | Instagram `@dsdabmbk`, seen in the news | Is there a WhatsApp number or form? Is Rawa Buntu-Ciater Barat a city road? |
+| Housing estates (`estate_de_latinos`, `estate_legenda_wisata`) | BSD City and Legenda Wisata management, OneSmile app | Contact for road damage. Were the roads handed over to the government? |
+| Toll operators | Jasa Marga 133 | Call centers of the operators in the test areas: `toll_jasa_marga`, `toll_hutama_karya`, `toll_citra_waspphutowa`, `toll_marga_lingkar_jakarta`, `toll_cimanggis_cibitung_tollways` |
 | Fallback for all areas | SP4N-LAPOR (website, SMS 1708) | Required fields and photo size limit |
 
 For each authority, note every reporting option, whether it needs an account, what it accepts (photo, location link, several spots), which personal data it asks for, whether it gives a ticket number, and the official source with the date and method of checking.

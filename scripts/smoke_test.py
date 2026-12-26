@@ -1,6 +1,9 @@
 """Run the photo flow against a running server.
 
-    python scripts/smoke_test.py [http://127.0.0.1:8000]
+    python scripts/smoke_test.py [http://127.0.0.1:8000] [photo.jpg]
+
+Without a photo it sends a plain grey one, on which the AI finds nothing. It then marks a
+pothole by hand, like a user would.
 
 It leaves one confirmed test spot on that server's public map, so use a local server.
 Nothing is sent to any authority.
@@ -9,15 +12,20 @@ Nothing is sent to any authority.
 import io
 import sys
 import time
+from pathlib import Path
 
 import httpx
 from PIL import Image
 
 
-def main(base_url: str) -> None:
+def main(base_url: str, photo_file: str | None = None) -> None:
     now = int(time.time() * 1000)
-    photo = io.BytesIO()
-    Image.new("RGB", (960, 720), "gray").save(photo, "JPEG")
+    if photo_file:
+        photo = Path(photo_file).read_bytes()
+    else:
+        buffer = io.BytesIO()
+        Image.new("RGB", (960, 720), "gray").save(buffer, "JPEG")
+        photo = buffer.getvalue()
 
     with httpx.Client(base_url=base_url, timeout=30) as client:
 
@@ -31,9 +39,9 @@ def main(base_url: str) -> None:
         client.headers["X-Trip-Token"] = trip["token"]
         url = f"/api/trips/{trip['trip_id']}"
 
-        files = [("photos", ("photo.jpg", photo.getvalue(), "image/jpeg"))]
+        files = [("photos", ("photo.jpg", photo, "image/jpeg"))]
         call("POST", f"{url}/photos", files=files, data={"taken_at": [now]})
-        track = [{"t": now, "lat": -6.37935, "lon": 106.84923, "accuracy_m": 9}]
+        track = [{"t": now, "lat": -6.39648, "lon": 106.93845, "accuracy_m": 9}]
         call("POST", f"{url}/analyze", json={"track": track})
 
         for _ in range(60):
@@ -44,11 +52,22 @@ def main(base_url: str) -> None:
         if result["status"] != "ready":
             sys.exit(f"Analysis ended as: {result['status']}")
 
-        spot = result["spots"][0]
+        print(f"   the AI found {len(result['spots'])} spot(s)")
+        if result["spots"]:
+            spot = result["spots"][0]
+        else:
+            body = {
+                "photo_id": result["photos"][0]["id"],
+                "box": [0.4, 0.5, 0.2, 0.2],
+                "severity_final": "moderate",
+            }
+            spot = call("POST", f"{url}/spots", json=body).json()
         while spot["authority"]["question"]:
             print("   question:", spot["authority"]["question"]["text"], "-> yes")
             spot = call("PATCH", f"/api/spots/{spot['id']}", json={"answer": "yes"}).json()
-        call("PATCH", f"/api/spots/{spot['id']}", json={"status": "confirmed"})
+        # Sent with a severity, so this also works without a Gemini key.
+        confirmed = {"status": "confirmed", "severity_final": "moderate"}
+        call("PATCH", f"/api/spots/{spot['id']}", json=confirmed)
 
         report = call("POST", f"{url}/reports").json()[0]
         call("PATCH", f"/api/reports/{report['id']}", json={"status": "sent", "ticket": "TEST"})
@@ -61,4 +80,4 @@ def main(base_url: str) -> None:
 
 
 if __name__ == "__main__":
-    main(sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8000")
+    main(*(sys.argv[1:3] or ["http://127.0.0.1:8000"]))

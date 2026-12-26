@@ -11,7 +11,8 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from PIL import Image
 
-from authority.road_authority import decide
+from authority.report_text import build_menu
+from authority.road_authority import decide, load_data, road_name
 from backend import ROOT, db, pipeline
 from backend import schemas as s
 
@@ -24,6 +25,7 @@ MAP_LIMIT = 200
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    load_data()  # Stop here with a clear message if the road data is missing.
     db.init()
     yield
 
@@ -63,9 +65,19 @@ def read_jpeg(upload: UploadFile) -> bytes:
     return content
 
 
-def report_out(conn, report: dict) -> dict:
+def load_report(conn, report_id: str) -> tuple[dict, list[dict]]:
+    """Return (report, its spots)."""
+    report = db.get(conn, "reports", report_id)
+    times = {p["id"]: p["taken_at"] for p in db.for_trip(conn, "photos", report["trip_id"])}
     spots = db.for_trip(conn, "spots", report["trip_id"])
-    return {**report, "spot_ids": [x["id"] for x in spots if x["report_id"] == report["id"]]}
+    mine = [{**x, "taken_at": times[x["photo_id"]]} for x in spots if x["report_id"] == report_id]
+    return report, mine
+
+
+def report_out(report: dict, spots: list[dict]) -> dict:
+    """Call this after the transaction: it may wait for OpenStreetMap."""
+    channels = build_menu(report["authority"]["id"], report["text"], spots)
+    return {**report, "spot_ids": [x["id"] for x in spots], "channels": channels}
 
 
 @app.post("/api/trips", response_model=s.TripCreated, status_code=201)
@@ -120,9 +132,10 @@ def add_photos(
 def analyze(
     trip_id: str, body: s.AnalyzeRequest, background: BackgroundTasks, token: Token = None
 ):
-    track = [point.model_dump() for point in body.track]
     with db.connect() as conn:
-        owned(conn, "trips", trip_id, token)
+        trip, _ = owned(conn, "trips", trip_id, token)
+        # A retry sends no track. Keep the first one, or the photos would lose their position.
+        track = [point.model_dump() for point in body.track] or trip["track"]
         photos = db.for_trip(conn, "photos", trip_id)
         if not photos:
             raise HTTPException(409, "Upload at least one photo first")
@@ -148,7 +161,7 @@ def get_trip(trip_id: str, token: Token = None):
 
 @app.post("/api/trips/{trip_id}/spots", response_model=s.Spot, status_code=201)
 def add_spot(trip_id: str, body: s.SpotCreate, token: Token = None):
-    """The user marks a pothole the AI missed."""
+    """The user marks a pothole the detector missed. The LLM checks it, but the user decides."""
     with db.connect() as conn:
         trip, _ = owned(conn, "trips", trip_id, token)
         require_analyzed(trip)
@@ -158,14 +171,16 @@ def add_spot(trip_id: str, body: s.SpotCreate, token: Token = None):
 
     spot_id = db.new_id("s")
     boxes = [{"box": list(body.box), "confidence": None}]
-    pipeline.make_crop(photo["file"], boxes, spot_id)
+    severity, description = pipeline.safe_assess(pipeline.make_crop(photo["file"], boxes, spot_id))
     spot = {
         "id": spot_id,
         "trip_id": trip_id,
         "photo_id": photo["id"],
         "source": "user",
         "boxes": boxes,
+        "severity_ai": severity,
         "severity_final": body.severity_final,
+        "description": description,
         "status": "confirmed",
         **pipeline.place(photo["lat"], photo["lon"], photo["accuracy_m"]),
     }
@@ -194,6 +209,7 @@ def patch_spot(spot_id: str, body: s.SpotPatch, token: Token = None):
         answers = {**spot["answers"], question["type"]: body.answer}
         changes["answers"] = answers
         changes["authority"] = decide(spot["lat"], spot["lon"], spot["accuracy_m"], answers)
+        changes["road_name"] = road_name(spot["lat"], spot["lon"], answers)
     if body.severity_final is not None:
         changes["severity_final"] = body.severity_final
     if body.status is not None:
@@ -236,8 +252,8 @@ def create_reports(trip_id: str, token: Token = None):
             db.insert(conn, "reports", {**values, "trip_id": trip_id})
             for spot_id in spot_ids:
                 db.update(conn, "spots", spot_id, {"report_id": values["id"]})
-            reports.append(report_out(conn, db.get(conn, "reports", values["id"])))
-        return reports
+            reports.append(load_report(conn, values["id"]))
+    return [report_out(*report) for report in reports]
 
 
 @app.patch("/api/reports/{report_id}", response_model=s.Report)
@@ -246,7 +262,8 @@ def patch_report(report_id: str, body: s.ReportPatch, token: Token = None):
     with db.connect() as conn:
         owned(conn, "reports", report_id, token)
         db.update(conn, "reports", report_id, body.model_dump(exclude_none=True))
-        return report_out(conn, db.get(conn, "reports", report_id))
+        report = load_report(conn, report_id)
+    return report_out(*report)
 
 
 @app.get("/api/photos/{photo_id}", response_class=FileResponse)
@@ -264,7 +281,7 @@ def get_photo(photo_id: str, token: Token = None):
 def get_map():
     """Public. Never add full photos, tokens or trip ids here."""
     with db.connect() as conn:
-        spots = db.confirmed_spots(conn, MAP_LIMIT)
+        spots = db.public_spots(conn, MAP_LIMIT)
     result = []
     for spot in spots:
         path = db.crop_path(spot["id"])
