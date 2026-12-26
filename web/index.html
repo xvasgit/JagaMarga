@@ -4,206 +4,317 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#0f172a" />
-    <title>JagaMarga</title>
+    <title>JagaMarga — Road Damage Reporting</title>
     <link rel="icon" href="data:," />
-    <link rel="stylesheet" href="./styles.css" />
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+      crossorigin=""
+    />
+    <link rel="stylesheet" href="./styles/tokens.css" />
+    <link rel="stylesheet" href="./styles/base.css" />
+    <link rel="stylesheet" href="./styles/views.css" />
   </head>
   <body>
     <div class="app-shell">
       <header class="topbar">
-        <div class="brand">
-          <svg class="icon icon-brand" viewBox="0 0 24 24" aria-hidden="true">
-            <path
-              d="M4 20 8.5 4h7L20 20h-4.2l-1-4h-5.6l-1 4H4Zm6.1-7.5h3.8l-.9-3.8h-2l-.9 3.8Z"
-              fill="currentColor"
-            />
-          </svg>
-          <div>
-            <h1 class="brand-title">JagaMarga</h1>
-            <p class="brand-subtitle">Road damage reporting</p>
+        <div class="topbar-inner">
+          <div class="brand">
+            <span class="brand-mark" aria-hidden="true">
+              <svg class="icon icon-brand" viewBox="0 0 24 24">
+                <path
+                  d="M4.5 20 8.7 4h6.6l4.2 16h-4l-.9-3.8H9.4L8.5 20h-4Zm6-7.2h3l-.7-3.4h-1.6l-.7 3.4Z"
+                  fill="currentColor"
+                />
+              </svg>
+            </span>
+            <div>
+              <h1 class="brand-title">JagaMarga</h1>
+              <p class="brand-subtitle">Jakarta, Depok &amp; Bekasi pothole reporting</p>
+            </div>
           </div>
+
+          <nav class="desktop-nav" aria-label="Primary navigation">
+            <button type="button" class="nav-link is-active" data-view-target="capture" aria-current="page">
+              <span class="nav-step">1</span>
+              <span>Capture</span>
+            </button>
+            <button type="button" class="nav-link" data-view-target="review">
+              <span class="nav-step">2</span>
+              <span>Review</span>
+              <span class="nav-badge review-badge" hidden>0</span>
+            </button>
+            <button type="button" class="nav-link" data-view-target="report">
+              <span class="nav-step">3</span>
+              <span>Report</span>
+            </button>
+            <button type="button" class="nav-link" data-view-target="map">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d="M15 5.1 9 3 3 5.2v15.7l6-2.1 6 2.1 6-2.2V3l-6 2.1ZM9 5.2l4 1.4v12.2l-4-1.4V5.2Zm-4 1.4 2-.7v12.2l-2 .7V6.6Zm14 10.8-2 .7V5.9l2-.7v12.2Z"
+                  fill="currentColor"
+                />
+              </svg>
+              <span>Public Map</span>
+            </button>
+          </nav>
+
+          <span id="api-status" class="pill pill-neutral" role="status" aria-live="polite">
+            Checking API
+          </span>
         </div>
-        <span id="api-status" class="pill pill-neutral" role="status" aria-live="polite">
-          Checking API
-        </span>
       </header>
 
       <div id="https-banner" class="banner banner-warn" role="alert" hidden>
-        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-          <path
-            d="M12 3 2 20h20L12 3Zm0 4.2 6.5 10.8h-13L12 7.2Zm-1 3.8v4h2v-4h-2Zm0 5v2h2v-2h-2Z"
-            fill="currentColor"
-          />
-        </svg>
-        <p>
-          Camera, GPS, and Wake Lock require <strong>HTTPS</strong> on phones. Open this app via a
-          Cloudflare Tunnel URL (or <code>localhost</code> on desktop).
-        </p>
+        <div class="banner-inner">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M12 3 2 20h20L12 3Zm0 4.2 6.5 10.8h-13L12 7.2Zm-1 3.8v4h2v-4h-2Zm0 5v2h2v-2h-2Z"
+              fill="currentColor"
+            />
+          </svg>
+          <p>
+            Camera, GPS, and Wake Lock require <strong>HTTPS</strong> on phones. Open this app via a
+            Cloudflare Tunnel URL (or <code>localhost</code> on desktop). You can still upload a
+            photo anytime.
+          </p>
+        </div>
       </div>
-
-      <nav class="step-nav" aria-label="Reporting steps">
-        <button
-          type="button"
-          class="step-tab is-active"
-          data-view-target="capture"
-          aria-current="page"
-        >
-          <span class="step-num">1</span>
-          <span>Capture</span>
-        </button>
-        <button type="button" class="step-tab" data-view-target="review">
-          <span class="step-num">2</span>
-          <span>Review</span>
-          <span id="review-badge" class="step-count" hidden>0</span>
-        </button>
-        <button type="button" class="step-tab" data-view-target="report">
-          <span class="step-num">3</span>
-          <span>Report</span>
-        </button>
-      </nav>
 
       <main class="main-content">
         <!-- VIEW 1: CAPTURE -->
         <section id="view-capture" class="view is-active" aria-labelledby="capture-heading">
-          <h2 id="capture-heading" class="sr-only">Capture road damage photo</h2>
-
-          <div class="telemetry-grid">
-            <div class="telemetry-card">
-              <div class="telemetry-head">
-                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-                  <path
-                    d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z"
-                    fill="currentColor"
-                  />
-                </svg>
-                <span class="telemetry-label">GPS accuracy</span>
-              </div>
-              <div class="telemetry-body">
-                <strong id="gps-value">Waiting for fix</strong>
-                <span id="gps-badge" class="pill pill-neutral">Pending</span>
-              </div>
-              <p id="gps-hint" class="telemetry-hint">
-                Allow location access to match the road authority automatically.
+          <div class="view-header">
+            <div>
+              <h2 id="capture-heading" class="view-title">Capture Road Damage</h2>
+              <p class="view-desc">
+                Take a photo, upload from your gallery/device, or record a short trip. AI detects
+                potholes and code determines the responsible road authority.
               </p>
             </div>
-
-            <div class="telemetry-card">
-              <div class="telemetry-head">
-                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-                  <path
-                    d="M12 2a1 1 0 0 1 1 1v2a1 1 0 1 1-2 0V3a1 1 0 0 1 1-1Zm0 16a1 1 0 0 1 1 1v2a1 1 0 1 1-2 0v-2a1 1 0 0 1 1-1Zm10-6a1 1 0 0 1-1 1h-2a1 1 0 1 1 0-2h2a1 1 0 0 1 1 1ZM5 12a1 1 0 0 1-1 1H2a1 1 0 1 1 0-2h2a1 1 0 0 1 1 1Zm7-5a5 5 0 1 1 0 10 5 5 0 0 1 0-10Z"
-                    fill="currentColor"
-                  />
-                </svg>
-                <span class="telemetry-label">Screen Wake Lock</span>
-              </div>
-              <div class="telemetry-body">
-                <strong id="wakelock-value">Off</strong>
-                <button
-                  type="button"
-                  id="wakelock-toggle"
-                  class="btn btn-sm btn-ghost"
-                  aria-pressed="false"
-                >
-                  Test lock
-                </button>
-              </div>
-              <p id="wakelock-hint" class="telemetry-hint">
-                Hardware check for Stage 3 trip recording.
-              </p>
+            <div class="mode-switch" role="tablist" aria-label="Capture mode">
+              <button
+                type="button"
+                id="mode-btn-photo"
+                class="mode-btn is-active"
+                role="tab"
+                aria-selected="true"
+                data-capture-mode="photo"
+              >
+                Photo Mode
+              </button>
+              <button
+                type="button"
+                id="mode-btn-video"
+                class="mode-btn"
+                role="tab"
+                aria-selected="false"
+                data-capture-mode="video"
+              >
+                Record Trip
+              </button>
             </div>
           </div>
 
-          <div class="camera-card">
-            <div class="viewfinder">
-              <video id="camera-video" playsinline muted autoplay></video>
-              <img id="photo-preview" alt="Captured road photo preview" hidden />
-              <div id="camera-placeholder" class="viewfinder-overlay">
-                <svg class="icon icon-lg" viewBox="0 0 24 24" aria-hidden="true">
-                  <path
-                    d="M9 4 7.17 6H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3.17L15 4H9Zm3 13a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9Z"
-                    fill="currentColor"
-                  />
-                </svg>
-                <p id="camera-status-text">Camera is off. Tap Start Camera or upload a JPEG.</p>
+          <div class="capture-layout">
+            <div class="camera-card">
+              <div class="viewfinder">
+                <video id="camera-video" playsinline muted autoplay hidden></video>
+                <img id="photo-preview" alt="Captured road photo preview" hidden />
+                <div id="recording-pill" class="rec-indicator" hidden>
+                  <span class="rec-dot" aria-hidden="true"></span>
+                  <span id="rec-timer">00:00 / 01:30</span>
+                  <span id="rec-frames">0 frames</span>
+                </div>
+                <div id="camera-placeholder" class="viewfinder-overlay">
+                  <svg class="icon icon-xl" viewBox="0 0 24 24" aria-hidden="true">
+                    <path
+                      d="M9 4 7.17 6H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3.17L15 4H9Zm3 13a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9Z"
+                      fill="currentColor"
+                    />
+                  </svg>
+                  <p id="camera-status-text">
+                    Camera is off. Start the camera or upload a photo from your device.
+                  </p>
+                </div>
               </div>
-            </div>
 
-            <div class="capture-actions">
-              <button type="button" id="btn-start-camera" class="btn btn-secondary">
-                Start Camera
-              </button>
-              <button type="button" id="btn-take-photo" class="btn btn-primary" disabled>
-                Take Photo
-              </button>
-              <label class="btn btn-ghost file-btn" for="file-upload">
-                <span>Upload JPEG</span>
-                <input
-                  id="file-upload"
-                  type="file"
-                  accept="image/jpeg"
-                  capture="environment"
-                  hidden
-                />
-              </label>
-            </div>
+              <p class="capture-tip">
+                <strong>Tip:</strong> Photograph the pothole from up close so it fills the frame.
+                Small or distant potholes are often missed by the model.
+              </p>
 
-            <div id="preview-bar" class="preview-bar" hidden>
-              <p id="preview-meta" class="preview-meta"></p>
-              <div class="preview-actions">
-                <button type="button" id="btn-retake" class="btn btn-ghost">Retake</button>
-                <button type="button" id="btn-send-photo" class="btn btn-primary">
-                  Analyze Photo
+              <!-- Photo mode controls -->
+              <div id="photo-controls" class="capture-actions">
+                <button type="button" id="btn-start-camera" class="btn btn-secondary">
+                  Start Camera
                 </button>
+                <button type="button" id="btn-take-photo" class="btn btn-accent" disabled>
+                  Take Photo
+                </button>
+                <label class="btn btn-ghost span-full" for="file-upload">
+                  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path
+                      d="M11 16V7.85l-2.6 2.6L7 9l5-5 5 5-1.4 1.45-2.6-2.6V16h-2Zm-5 4a2 2 0 0 1-2-2v-3h2v3h12v-3h2v3a2 2 0 0 1-2 2H6Z"
+                      fill="currentColor"
+                    />
+                  </svg>
+                  <span>Upload Photo from Gallery / Device</span>
+                  <input id="file-upload" type="file" accept="image/*" hidden />
+                </label>
               </div>
-            </div>
 
-            <div
-              id="capture-feedback"
-              class="status-strip"
-              role="status"
-              aria-live="polite"
-              hidden
-            ></div>
-          </div>
-
-          <div class="card card-muted">
-            <div class="card-row">
-              <div>
-                <h3 class="card-title">Record Trip (2 fps, max 90 s)</h3>
-                <p class="card-desc">
-                  Scheduled for Stage 3. Mount your phone safely before driving; review only after
-                  stopping.
+              <!-- Record trip controls (2 fps, max 90 s) -->
+              <div id="video-controls" class="video-controls" hidden>
+                <div class="safety-box">
+                  <strong>Safety first:</strong> Mount your phone securely and start recording
+                  before driving. Do not touch the screen while moving. Review only after stopping.
+                </div>
+                <div class="capture-actions">
+                  <button type="button" id="btn-video-camera" class="btn btn-secondary">
+                    Start Camera
+                  </button>
+                  <button type="button" id="btn-record-toggle" class="btn btn-danger" disabled>
+                    Start Recording
+                  </button>
+                </div>
+                <p id="video-upload-meta" class="helper-text">
+                  Captures 2 JPEG frames/sec (max 90 s / 180 frames) and uploads in batches of 10.
                 </p>
               </div>
-              <span class="pill pill-neutral">Stage 3</span>
-            </div>
-          </div>
 
-          <p class="privacy-note">
-            Privacy: Only you can view full photos via this phone's trip token. Only a small crop
-            around the pothole (max 320 px, no EXIF) is sent to the AI or shown on the public map.
-          </p>
+              <div id="preview-bar" class="preview-bar" hidden>
+                <p id="preview-meta" class="preview-meta"></p>
+                <label id="gallery-gps-wrap" class="gallery-gps-check" hidden>
+                  <input id="gallery-use-gps" type="checkbox" />
+                  <span>
+                    Use my current GPS location (leave unchecked if this photo was taken elsewhere —
+                    you will place the pin in Review)
+                  </span>
+                </label>
+                <div class="action-row">
+                  <button type="button" id="btn-retake" class="btn btn-ghost">Retake</button>
+                  <button type="button" id="btn-send-photo" class="btn btn-primary">
+                    Analyze Photo
+                  </button>
+                </div>
+              </div>
+
+              <!-- Try with a sample bar for desktop reviewers / judges -->
+              <div class="sample-bar">
+                <div>
+                  <strong style="font-size: 0.86rem">Testing on a laptop?</strong>
+                  <p class="helper-text" style="margin: 0">
+                    Run the full flow using <code>web/sample/sample.jpg</code> and demo Depok
+                    coordinates.
+                  </p>
+                </div>
+                <button type="button" id="btn-try-sample" class="btn btn-sm btn-secondary">
+                  Try with a Sample
+                </button>
+              </div>
+
+              <div
+                id="capture-feedback"
+                class="status-strip"
+                role="status"
+                aria-live="polite"
+                hidden
+              ></div>
+            </div>
+
+            <aside class="capture-sidebar">
+              <div class="card">
+                <div class="card-head">
+                  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path
+                      d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z"
+                      fill="currentColor"
+                    />
+                  </svg>
+                  <h3 class="card-label">GPS Accuracy</h3>
+                  <span id="gps-badge" class="pill pill-neutral">Pending</span>
+                </div>
+                <p id="gps-value" class="metric-value">Waiting for fix</p>
+                <p id="gps-hint" class="card-desc">
+                  Allow location access so the app can match the road authority automatically.
+                </p>
+              </div>
+
+              <div class="card">
+                <div class="card-head">
+                  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path
+                      d="M12 2a1 1 0 0 1 1 1v2a1 1 0 1 1-2 0V3a1 1 0 0 1 1-1Zm0 16a1 1 0 0 1 1 1v2a1 1 0 1 1-2 0v-2a1 1 0 0 1 1-1Zm10-6a1 1 0 0 1-1 1h-2a1 1 0 1 1 0-2h2a1 1 0 0 1 1 1ZM5 12a1 1 0 0 1-1 1H2a1 1 0 1 1 0-2h2a1 1 0 0 1 1 1Zm7-5a5 5 0 1 1 0 10 5 5 0 0 1 0-10Z"
+                      fill="currentColor"
+                    />
+                  </svg>
+                  <h3 class="card-label">Screen Wake Lock</h3>
+                </div>
+                <div class="card-inline">
+                  <strong id="wakelock-value">Off</strong>
+                  <button
+                    type="button"
+                    id="wakelock-toggle"
+                    class="btn btn-sm btn-ghost"
+                    aria-pressed="false"
+                  >
+                    Test lock
+                  </button>
+                </div>
+                <p id="wakelock-hint" class="card-desc">
+                  Keeps the screen awake during Record Trip mode.
+                </p>
+              </div>
+
+              <div class="card card-subtle">
+                <h3 class="card-title">How it works</h3>
+                <ol class="mini-steps">
+                  <li>Capture or upload a road photo (or record a trip).</li>
+                  <li>Review detected potholes or <strong>mark missed ones by hand</strong>.</li>
+                  <li>Answer a quick road check if near a toll or main road.</li>
+                  <li>Send the ready-made Indonesian report yourself via the official channel.</li>
+                </ol>
+                <p class="privacy-note">
+                  Privacy: Full photos stay private behind your device token. Only a 320 px pothole
+                  crop (without EXIF) is sent to the free Gemini tier (Google may use free-tier
+                  content to improve its products) and shown on the public map.
+                </p>
+              </div>
+            </aside>
+          </div>
         </section>
 
-        <!-- VIEW 2: REVIEW (Stage 1 outline + live analysis readout) -->
+        <!-- VIEW 2: REVIEW & MANUAL MARKING -->
         <section id="view-review" class="view" aria-labelledby="review-heading" hidden>
-          <div class="section-header">
+          <div class="view-header">
             <div>
-              <h2 id="review-heading" class="section-title">Review Detected Spots</h2>
-              <p id="review-subtitle" class="section-desc">
-                Confirm AI detections, adjust severity, move the pin, or mark missed potholes.
+              <h2 id="review-heading" class="view-title">Review Damage Spots</h2>
+              <p class="view-desc">
+                Confirm detections, set severity, adjust map pins, or mark potholes the model missed.
               </p>
             </div>
-            <button type="button" id="btn-refresh-trip" class="btn btn-sm btn-ghost" hidden>
-              Refresh
-            </button>
+            <div class="header-actions">
+              <button type="button" id="btn-open-manual" class="btn btn-accent" hidden>
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M11 11V5h2v6h6v2h-6v6h-2v-6H5v-2h6Z" fill="currentColor" />
+                </svg>
+                <span>Mark Pothole Manually</span>
+              </button>
+              <button type="button" id="btn-retry-analysis" class="btn btn-secondary btn-sm" hidden>
+                Retry Analysis
+              </button>
+              <button type="button" id="btn-refresh-trip" class="btn btn-ghost btn-sm" hidden>
+                Refresh
+              </button>
+            </div>
           </div>
 
           <div id="review-empty" class="card empty-state">
-            <p class="empty-title">No analyzed trip yet</p>
+            <p class="empty-title">No trip analyzed yet</p>
             <p class="card-desc">
-              Capture or upload a road photo in step 1 to run detection and authority matching.
+              Take or upload a road photo in Capture first, then review or mark potholes here.
             </p>
             <button type="button" class="btn btn-primary" data-view-target="capture">
               Go to Capture
@@ -212,81 +323,217 @@
 
           <div id="review-content" hidden>
             <div id="trip-summary" class="summary-bar"></div>
-            <div id="spots-list" class="spots-list"></div>
+            <div
+              id="review-feedback"
+              class="status-strip"
+              role="status"
+              aria-live="polite"
+              hidden
+            ></div>
 
-            <div class="card card-outline">
+            <div id="manual-panel" class="card manual-panel" hidden>
               <div class="card-row">
                 <div>
-                  <h3 class="card-title">Stage 2 interactive review controls</h3>
+                  <h3 class="card-title">Mark a Pothole Manually</h3>
                   <p class="card-desc">
-                    Next milestone (<code>web/review.js</code>): Confirm / Change severity / Not a
-                    pothole, tap photo to mark missed potholes, Leaflet pin adjustment, and toll /
-                    road confirmation questions.
+                    Tap directly on a pothole or drag to draw a box around it, then choose its
+                    severity.
                   </p>
                 </div>
-                <span class="pill pill-neutral">Stage 2</span>
+                <button type="button" id="btn-close-manual" class="btn btn-sm btn-ghost">
+                  Close
+                </button>
+              </div>
+
+              <div class="manual-grid">
+                <div>
+                  <div id="manual-photo-select-wrap" class="field" hidden>
+                    <label class="field-label" for="manual-photo-select">Choose trip photo</label>
+                    <select id="manual-photo-select" class="input"></select>
+                  </div>
+
+                  <div id="manual-stage" class="mark-stage">
+                    <img id="manual-img" alt="Tap or drag on this road photo to mark a pothole" />
+                    <svg
+                      id="manual-svg"
+                      class="bbox-layer"
+                      viewBox="0 0 1 1"
+                      preserveAspectRatio="none"
+                    ></svg>
+                  </div>
+                  <p id="manual-box-hint" class="helper-text">
+                    Tap anywhere on the photo to place a box, or drag to resize it.
+                  </p>
+                </div>
+
+                <div class="manual-controls">
+                  <div class="field">
+                    <span class="field-label">Choose severity</span>
+                    <div id="manual-severity-group" class="severity-grid" role="radiogroup">
+                      <button type="button" class="sev-chip" data-severity="minor">
+                        <strong>Minor</strong>
+                        <span>Small, easy to avoid</span>
+                      </button>
+                      <button type="button" class="sev-chip is-selected" data-severity="moderate">
+                        <strong>Moderate</strong>
+                        <span>Visible; need to slow down</span>
+                      </button>
+                      <button type="button" class="sev-chip" data-severity="severe">
+                        <strong>Severe</strong>
+                        <span>Large or fills lane; hard to avoid</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div class="action-row">
+                    <button type="button" id="btn-clear-manual-box" class="btn btn-ghost">
+                      Reset Box
+                    </button>
+                    <button type="button" id="btn-save-manual-spot" class="btn btn-primary" disabled>
+                      Add Pothole Spot
+                    </button>
+                  </div>
+                </div>
               </div>
             </div>
 
-            <div class="footer-actions">
-              <button type="button" class="btn btn-ghost" data-view-target="capture">
-                New Photo
-              </button>
-              <button type="button" class="btn btn-primary" data-view-target="report">
-                Continue to Report
-              </button>
+            <div id="spots-list" class="spots-list"></div>
+
+            <div class="review-footer-bar">
+              <div id="review-readiness-summary" class="readiness-text"></div>
+              <div class="action-row">
+                <button type="button" class="btn btn-ghost" data-view-target="capture">
+                  New Photo
+                </button>
+                <button type="button" id="btn-go-report" class="btn btn-primary">
+                  Build Reports
+                </button>
+              </div>
             </div>
           </div>
         </section>
 
-        <!-- VIEW 3: REPORT (Stage 1 outline) -->
+        <!-- VIEW 3: REPORT -->
         <section id="view-report" class="view" aria-labelledby="report-heading" hidden>
-          <div class="section-header">
+          <div class="view-header">
             <div>
-              <h2 id="report-heading" class="section-title">Ready-to-Send Reports</h2>
-              <p class="section-desc">
-                One report per road authority. JagaMarga never sends anything automatically.
+              <h2 id="report-heading" class="view-title">Ready-to-Send Reports</h2>
+              <p class="view-desc">
+                One Indonesian report per road authority. Review the text, attach the photo, and
+                send it yourself — JagaMarga never sends automatically.
               </p>
             </div>
-          </div>
-
-          <div id="report-readiness" class="card">
-            <h3 class="card-title">Trip Readiness</h3>
-            <p id="report-readiness-text" class="card-desc">
-              Complete step 1 (Capture) and confirm at least one damage spot in step 2 (Review) to
-              generate reports.
-            </p>
-            <ul class="checklist">
-              <li>Grouped automatically by road authority (DKI, Kementerian PU, West Java, Depok, Bekasi, Toll)</li>
-              <li>Indonesian official report text with Google Maps coordinates and WIB timestamp</li>
-              <li>Share photo + text via Web Share API, or copy text and follow the channel guide</li>
-              <li>Manual <strong>Mark as sent</strong> button with optional ticket number tracking</li>
-            </ul>
-          </div>
-
-          <div class="card card-outline">
-            <div class="card-row">
-              <div>
-                <h3 class="card-title">Stage 2 report actions</h3>
-                <p class="card-desc">
-                  Next milestone (<code>web/report.js</code>): wire <code>createReports()</code>,
-                  Web Share / Copy / Download photo buttons, channel steps, and
-                  <code>patchReport()</code>.
-                </p>
-              </div>
-              <span class="pill pill-neutral">Stage 2</span>
+            <div class="header-actions">
+              <button type="button" id="btn-rebuild-reports" class="btn btn-secondary btn-sm">
+                Refresh Reports
+              </button>
+              <button type="button" id="btn-new-trip" class="btn btn-ghost btn-sm">
+                Start New Trip
+              </button>
             </div>
           </div>
 
-          <div class="footer-actions">
-            <button type="button" class="btn btn-ghost" data-view-target="review">
+          <div
+            id="report-feedback"
+            class="status-strip"
+            role="status"
+            aria-live="polite"
+            hidden
+          ></div>
+
+          <div id="report-empty" class="card empty-state">
+            <p class="empty-title">No reports ready yet</p>
+            <p id="report-empty-reason" class="card-desc">
+              Confirm at least one spot with a valid location and answered road questions in Review.
+            </p>
+            <button type="button" class="btn btn-primary" data-view-target="review">
               Back to Review
             </button>
           </div>
+
+          <div id="reports-list" class="reports-list"></div>
+        </section>
+
+        <!-- VIEW 4: PUBLIC MAP -->
+        <section id="view-map" class="view" aria-labelledby="map-heading" hidden>
+          <div class="view-header">
+            <div>
+              <h2 id="map-heading" class="view-title">Confirmed Potholes Map</h2>
+              <p class="view-desc">
+                Public view of confirmed road damage spots (crops only, no personal data or full
+                photos).
+              </p>
+            </div>
+            <button type="button" id="btn-refresh-map" class="btn btn-ghost btn-sm">
+              Reload Map
+            </button>
+          </div>
+
+          <div class="map-toolbar">
+            <div class="filter-pills" role="group" aria-label="Filter by severity">
+              <button type="button" class="filter-pill is-active" data-map-filter="all">All</button>
+              <button type="button" class="filter-pill" data-map-filter="severe">Severe</button>
+              <button type="button" class="filter-pill" data-map-filter="moderate">Moderate</button>
+              <button type="button" class="filter-pill" data-map-filter="minor">Minor</button>
+            </div>
+            <span id="map-count" class="helper-text">0 confirmed spots</span>
+          </div>
+
+          <div class="public-map-layout">
+            <div class="map-frame-card">
+              <div id="public-map-canvas" class="public-map-canvas" aria-label="Confirmed potholes map"></div>
+            </div>
+            <div id="public-map-list" class="public-map-list"></div>
+          </div>
         </section>
       </main>
+
+      <nav class="mobile-nav" aria-label="Mobile navigation">
+        <button type="button" class="mobile-nav-btn is-active" data-view-target="capture" aria-current="page">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M9 4 7.17 6H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3.17L15 4H9Zm3 13a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9Z"
+              fill="currentColor"
+            />
+          </svg>
+          <span>Capture</span>
+        </button>
+        <button type="button" class="mobile-nav-btn" data-view-target="review">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4L9 16.2Z"
+              fill="currentColor"
+            />
+          </svg>
+          <span>Review</span>
+          <span class="nav-badge review-badge" hidden>0</span>
+        </button>
+        <button type="button" class="mobile-nav-btn" data-view-target="report">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M6 2a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6H6Zm7 1.5L18.5 9H13V3.5ZM8 13h8v2H8v-2Zm0 4h5v2H8v-2Z"
+              fill="currentColor"
+            />
+          </svg>
+          <span>Report</span>
+        </button>
+        <button type="button" class="mobile-nav-btn" data-view-target="map">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M15 5.1 9 3 3 5.2v15.7l6-2.1 6 2.1 6-2.2V3l-6 2.1Z"
+              fill="currentColor"
+            />
+          </svg>
+          <span>Map</span>
+        </button>
+      </nav>
     </div>
 
+    <script
+      src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+      integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+      crossorigin=""
+    ></script>
     <script type="module" src="./app.js"></script>
   </body>
 </html>
