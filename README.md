@@ -88,6 +88,19 @@ Keep both terminals open and the laptop awake. The address changes every time th
 
 If the tunnel does not connect, add `--protocol http2` to the command in step 3.
 
+## Put it online
+
+The [Dockerfile](Dockerfile) runs the whole app, so any host that builds Dockerfiles and offers a persistent disk works. For example on [Railway](https://railway.com):
+
+1. Create a project from this GitHub repo and choose the `main` branch.
+2. Add a volume to the service, mounted at `/data`. Without it, every update deletes all reports and photos.
+3. Set the variables `DATA_DIR=/data`, `GEMINI_API_KEY` and `ADMIN_KEY`. Never put them in Git.
+4. Generate a public domain in the network settings, then open it on a phone.
+
+The build downloads the road data. Run only one copy of the app, because the database is a file.
+
+A public address can be used by anyone. New trips are limited per day: 50 for one internet address and 500 in total. Change this with `TRIPS_PER_ADDRESS` and `TRIPS_PER_DAY`. The limits start from zero after a restart. On a host whose proxy does not overwrite `X-Real-IP`, visitors can avoid the limit per address, but not the total.
+
 ## Repository
 
 ```text

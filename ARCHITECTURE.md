@@ -321,6 +321,7 @@ Every address except `POST /api/trips`, `GET /api/map` and the admin address nee
 | `409` | Not possible in the current state; `detail` explains why |
 | `413`, `415` | Too large or too many, or not a JPEG |
 | `422` | Invalid input |
+| `429` | The daily limit of new trips is reached (50 per internet address, 500 in total), or a trip has 30 marks by hand |
 
 ### 6.2 Example spot
 
@@ -404,7 +405,7 @@ def build_menu(authority_id: str, text: str, spots: list[dict]) -> list[dict]:
 One folder, one owner, so Git conflicts are rare. The exception is `authority/`: Adit owns the code and Razqa owns `channels.json`.
 
 ```text
-backend/      main.py, db.py, schemas.py, pipeline.py
+backend/      main.py, db.py, schemas.py, pipeline.py, limits.py
 ai/           detector.py, grouping.py, severity.py, models/best.onnx
 authority/    road_authority.py, road_names.py, report_text.py, channels.json, data/
 web/          index.html, home.js, api.js, capture.js, review.js, report.js, map.js, roads.js,

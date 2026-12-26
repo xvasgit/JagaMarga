@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 from PIL import Image
 
 from authority import report_text, road_authority, road_names
-from backend import db, pipeline
+from backend import db, limits, main, pipeline
 from backend.main import app
 
 T0 = 1_798_160_400_000  # An arbitrary moment, in epoch ms
@@ -28,6 +28,7 @@ def jpeg(color="gray", size=(960, 720)) -> bytes:
 @pytest.fixture
 def client(tmp_path, monkeypatch):
     monkeypatch.setenv("DATA_DIR", str(tmp_path))
+    limits.reset()
     with TestClient(app) as test_client:
         yield test_client
 
@@ -397,6 +398,39 @@ def test_private_data_needs_the_right_token(client):
     assert upload(client, url, [jpeg()]).status_code == 401
     photo = client.get(f"/api/photos/{spot['photo_id']}", headers={"X-Trip-Token": owner})
     assert photo.status_code == 200 and photo.content == jpeg()
+
+
+def test_new_trips_are_limited_per_day(client, monkeypatch):
+    monkeypatch.setenv("CLIENT_IP_HEADER", "X-Real-IP")
+    monkeypatch.setenv("TRIPS_PER_ADDRESS", "2")
+    monkeypatch.setenv("TRIPS_PER_DAY", "3")
+
+    def new_trip(address):
+        headers = {"X-Real-IP": address}
+        return client.post("/api/trips", json={"mode": "photo"}, headers=headers).status_code
+
+    assert [new_trip("a"), new_trip("a"), new_trip("a")] == [201, 201, 429]
+    assert [new_trip("b"), new_trip("b")] == [201, 429]  # Three in total
+    monkeypatch.setattr(limits, "_day", None)  # The next day
+    assert new_trip("a") == 201
+
+
+def test_address_header_is_ignored_without_a_trusted_proxy(client, monkeypatch):
+    monkeypatch.delenv("CLIENT_IP_HEADER", raising=False)
+    monkeypatch.setenv("TRIPS_PER_ADDRESS", "1")
+    codes = [
+        client.post("/api/trips", json={"mode": "photo"}, headers={"X-Real-IP": x}).status_code
+        for x in ("a", "b")
+    ]
+    assert codes == [201, 429]
+
+
+def test_marks_by_hand_are_limited(client, monkeypatch):
+    monkeypatch.setattr(main, "MAX_MARKS", 1)
+    url, trip = run(client, MONAS)
+    body = {"photo_id": trip["photos"][0]["id"], "box": [0, 0, 1, 1], "severity_final": "minor"}
+    codes = [client.post(f"{url}/spots", json=body).status_code for _ in range(2)]
+    assert codes == [201, 429]
 
 
 def test_public_map_exposes_only_safe_fields(client):

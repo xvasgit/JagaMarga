@@ -7,18 +7,28 @@ import secrets
 from contextlib import asynccontextmanager
 from typing import Annotated
 
-from fastapi import BackgroundTasks, FastAPI, File, Form, Header, HTTPException, UploadFile
+from fastapi import (
+    BackgroundTasks,
+    Depends,
+    FastAPI,
+    File,
+    Form,
+    Header,
+    HTTPException,
+    UploadFile,
+)
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from PIL import Image
 
 from authority.report_text import build_menu
 from authority.road_authority import decide, load_data, road_name
-from backend import ROOT, db, pipeline
+from backend import ROOT, db, limits, pipeline
 from backend import schemas as s
 
 MAX_BATCH = 10
 MAX_PHOTOS = 180
+MAX_MARKS = 30
 MAX_BYTES = 3 * 1024 * 1024
 MAX_PIXELS = 25_000_000
 MAP_LIMIT = 200
@@ -119,7 +129,12 @@ def report_out(report: dict, spots: list[dict]) -> dict:
     return {**report, "spot_ids": [x["id"] for x in spots], "channels": channels}
 
 
-@app.post("/api/trips", response_model=s.TripCreated, status_code=201)
+@app.post(
+    "/api/trips",
+    response_model=s.TripCreated,
+    status_code=201,
+    dependencies=[Depends(limits.count_trip)],
+)
 def create_trip(body: s.TripCreate):
     trip = {"id": db.new_id("t"), "token": secrets.token_urlsafe(32), "mode": body.mode}
     with db.connect() as conn:
@@ -205,6 +220,9 @@ def add_spot(trip_id: str, body: s.SpotCreate, token: Token = None):
         trip, _ = owned(conn, "trips", trip_id, token)
         require_analyzed(trip)
         photo = db.get(conn, "photos", body.photo_id)
+        marks = [x for x in db.for_trip(conn, "spots", trip_id) if x["source"] == "user"]
+    if len(marks) >= MAX_MARKS:  # Each mark costs one LLM request
+        raise HTTPException(429, f"A trip can hold at most {MAX_MARKS} marks by hand")
     if not photo or photo["trip_id"] != trip_id:
         raise HTTPException(404, "Photo not found in this trip")
 
