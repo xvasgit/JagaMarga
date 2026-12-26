@@ -12,16 +12,58 @@ export function clamp(value, min, max) {
   return Math.min(max, Math.max(min, value));
 }
 
-export function setStatusStrip(element, message, tone = "neutral") {
+export function setScopeChip(element, label) {
+  if (!element) return;
+  element.replaceChildren();
+  const dot = document.createElement("span");
+  dot.className = "scope-chip-dot";
+  dot.setAttribute("aria-hidden", "true");
+  const text = document.createElement("span");
+  text.textContent = label;
+  element.append(dot, text);
+}
+
+export function setStatusStrip(element, message, tone = "neutral", { loading = false } = {}) {
   if (!message) {
     element.hidden = true;
-    element.textContent = "";
+    element.replaceChildren();
     element.className = "status-strip";
     return;
   }
   element.hidden = false;
-  element.textContent = message;
   element.className = `status-strip${tone !== "neutral" ? ` is-${tone}` : ""}`;
+  element.replaceChildren();
+  if (loading) {
+    const spinner = document.createElement("span");
+    spinner.className = "spinner";
+    spinner.setAttribute("aria-hidden", "true");
+    element.appendChild(spinner);
+  }
+  const text = document.createElement("span");
+  text.textContent = message;
+  element.appendChild(text);
+}
+
+export function renderSkeletonCards(container, count = 3, { withMedia = false } = {}) {
+  container.replaceChildren();
+  for (let i = 0; i < count; i += 1) {
+    const card = document.createElement("div");
+    card.className = "skeleton-card";
+    card.setAttribute("aria-hidden", "true");
+    if (withMedia) {
+      const media = document.createElement("div");
+      media.className = "skeleton skeleton-media";
+      card.appendChild(media);
+    }
+    const title = document.createElement("div");
+    title.className = "skeleton skeleton-title";
+    const line1 = document.createElement("div");
+    line1.className = "skeleton skeleton-line";
+    const line2 = document.createElement("div");
+    line2.className = "skeleton skeleton-line is-med";
+    card.append(title, line1, line2);
+    container.appendChild(card);
+  }
 }
 
 export function formatAuthority(authority) {

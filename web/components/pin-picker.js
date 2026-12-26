@@ -1,9 +1,10 @@
-// Reusable Leaflet pin placement widget with offline manual Latitude / Longitude fallback.
+// Reusable Leaflet pin placement widget with labeled offline Latitude & Longitude fallback.
 
 import { DEFAULT_MAP_CENTER } from "../lib/dom.js";
 
 export function createPinPicker({ spot, registerMap, onSavePin }) {
   const needsPin = spot.lat == null || (spot.accuracy_m != null && spot.accuracy_m > 15);
+  const idPrefix = `pin-${spot.id}`;
 
   const wrap = document.createElement("div");
   wrap.className = "pin-box";
@@ -12,7 +13,7 @@ export function createPinPicker({ spot, registerMap, onSavePin }) {
   top.className = "card-inline";
 
   const heading = document.createElement("strong");
-  heading.style.fontSize = "0.84rem";
+  heading.style.fontSize = "0.88rem";
   heading.textContent =
     spot.lat == null
       ? "Location required: place a pin on the map"
@@ -20,52 +21,81 @@ export function createPinPicker({ spot, registerMap, onSavePin }) {
         ? "Check pin location (GPS accuracy > 15 m)"
         : "Map pin location";
 
+  const bodyId = `${idPrefix}-body`;
   const toggleBtn = document.createElement("button");
   toggleBtn.type = "button";
   toggleBtn.className = "btn btn-sm btn-ghost";
   toggleBtn.textContent = needsPin ? "Hide Map" : "Move Pin";
+  toggleBtn.setAttribute("aria-expanded", String(needsPin));
+  toggleBtn.setAttribute("aria-controls", bodyId);
   top.append(heading, toggleBtn);
 
   const body = document.createElement("div");
+  body.id = bodyId;
   body.hidden = !needsPin;
 
   const canvas = document.createElement("div");
   canvas.className = "pin-map-canvas";
+  canvas.setAttribute("role", "region");
+  canvas.setAttribute("aria-label", "Pin placement map for this spot");
 
   const hint = document.createElement("p");
   hint.className = "helper-text";
-  hint.textContent = "Tap the map, drag the marker, or enter coordinates below, then click Save Pin.";
+  hint.textContent =
+    "Tap the map, drag the marker, or enter coordinates below, then choose Save Pin Location.";
 
-  // Offline/manual fallback inputs for Latitude & Longitude
+  // Labeled offline/keyboard coordinate fallback
   const coordsGrid = document.createElement("div");
   coordsGrid.className = "pin-coords-grid";
 
+  const latField = document.createElement("div");
+  latField.className = "field";
+  const latLabel = document.createElement("label");
+  latLabel.className = "field-label";
+  latLabel.htmlFor = `${idPrefix}-lat`;
+  latLabel.textContent = "Latitude";
+
   const latInput = document.createElement("input");
+  latInput.id = `${idPrefix}-lat`;
+  latInput.name = "spot_lat";
   latInput.type = "number";
+  latInput.inputMode = "decimal";
+  latInput.autocomplete = "off";
   latInput.step = "any";
   latInput.min = "-90";
   latInput.max = "90";
   latInput.className = "input input-sm";
-  latInput.placeholder = "Latitude (e.g. -6.2297)";
-  latInput.setAttribute("aria-label", "Latitude");
+  latInput.placeholder = "-6.2297…";
   if (spot.lat != null) latInput.value = spot.lat.toFixed(6);
+  latField.append(latLabel, latInput);
+
+  const lonField = document.createElement("div");
+  lonField.className = "field";
+  const lonLabel = document.createElement("label");
+  lonLabel.className = "field-label";
+  lonLabel.htmlFor = `${idPrefix}-lon`;
+  lonLabel.textContent = "Longitude";
 
   const lonInput = document.createElement("input");
+  lonInput.id = `${idPrefix}-lon`;
+  lonInput.name = "spot_lon";
   lonInput.type = "number";
+  lonInput.inputMode = "decimal";
+  lonInput.autocomplete = "off";
   lonInput.step = "any";
   lonInput.min = "-180";
   lonInput.max = "180";
   lonInput.className = "input input-sm";
-  lonInput.placeholder = "Longitude (e.g. 106.8295)";
-  lonInput.setAttribute("aria-label", "Longitude");
+  lonInput.placeholder = "106.8295…";
   if (spot.lon != null) lonInput.value = spot.lon.toFixed(6);
+  lonField.append(lonLabel, lonInput);
 
-  coordsGrid.append(latInput, lonInput);
+  coordsGrid.append(latField, lonField);
 
   const saveBtn = document.createElement("button");
   saveBtn.type = "button";
   saveBtn.className = "btn btn-sm btn-primary";
-  saveBtn.style.marginTop = "0.55rem";
+  saveBtn.style.marginTop = "0.6rem";
   saveBtn.textContent = "Save Pin Location";
   saveBtn.disabled = spot.lat == null || spot.lon == null;
 
@@ -74,6 +104,9 @@ export function createPinPicker({ spot, registerMap, onSavePin }) {
   let map = null;
   let marker = null;
   let mapMounted = false;
+
+  const prefersReducedMotion = () =>
+    window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
   function syncDraft(lat, lon, { updateInputs = true, updateMarker = false } = {}) {
     draftLat = lat;
@@ -92,7 +125,7 @@ export function createPinPicker({ spot, registerMap, onSavePin }) {
       } else {
         marker.setLatLng([lat, lon]);
       }
-      map.panTo([lat, lon]);
+      map.panTo([lat, lon], { animate: !prefersReducedMotion() });
     }
     saveBtn.disabled = false;
   }
@@ -101,7 +134,12 @@ export function createPinPicker({ spot, registerMap, onSavePin }) {
     const lat = Number.parseFloat(latInput.value);
     const lon = Number.parseFloat(lonInput.value);
     const valid =
-      Number.isFinite(lat) && Number.isFinite(lon) && lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180;
+      Number.isFinite(lat) &&
+      Number.isFinite(lon) &&
+      lat >= -90 &&
+      lat <= 90 &&
+      lon >= -180 &&
+      lon <= 180;
     if (valid) {
       syncDraft(lat, lon, { updateInputs: false, updateMarker: true });
     } else {
@@ -116,7 +154,7 @@ export function createPinPicker({ spot, registerMap, onSavePin }) {
     if (mapMounted) return;
     mapMounted = true;
     if (typeof window.L === "undefined") {
-      canvas.textContent = "Map tiles unavailable offline. Enter Latitude and Longitude below.";
+      canvas.textContent = "Map tiles are unavailable offline. Enter Latitude and Longitude below.";
       canvas.style.padding = "1rem";
       return;
     }
@@ -125,7 +163,10 @@ export function createPinPicker({ spot, registerMap, onSavePin }) {
     const startLon = spot.lon ?? DEFAULT_MAP_CENTER[1];
     const startZoom = spot.lat != null ? 16 : 12;
 
-    map = window.L.map(canvas, { preferCanvas: true }).setView([startLat, startLon], startZoom);
+    map = window.L.map(canvas, { preferCanvas: true, keyboard: true }).setView(
+      [startLat, startLon],
+      startZoom,
+    );
     window.L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
       attribution: "&copy; OpenStreetMap contributors",
       maxZoom: 19,
@@ -150,8 +191,10 @@ export function createPinPicker({ spot, registerMap, onSavePin }) {
 
   toggleBtn.addEventListener("click", () => {
     body.hidden = !body.hidden;
-    toggleBtn.textContent = body.hidden ? "Move Pin" : "Hide Map";
-    if (!body.hidden) {
+    const expanded = !body.hidden;
+    toggleBtn.textContent = expanded ? "Hide Map" : "Move Pin";
+    toggleBtn.setAttribute("aria-expanded", String(expanded));
+    if (expanded) {
       initMapIfNeeded();
       if (map) setTimeout(() => map.invalidateSize(), 100);
     }

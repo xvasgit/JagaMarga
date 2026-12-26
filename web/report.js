@@ -1,5 +1,6 @@
-// Report view controller: build one Indonesian report per road authority, show the
-// "Report via..." menu, and mark as sent.
+// Report panel inside the unified My Reports workspace: builds one Indonesian report per
+// road authority, shares text + photo via Web Share API (with Copy/Download fallback),
+// opens verified official portal links, and marks reports as sent (locking their spots).
 
 import { createReports, patchReport, photoUrl } from "./api.js";
 import { createChannelMenu } from "./components/channel-menu.js";
@@ -54,7 +55,7 @@ export function initReport({ onReportsChanged, onStartNewTrip }) {
       await navigator.clipboard.writeText(text);
       setFeedback("Report text copied to clipboard.", "ok");
     } catch {
-      setFeedback("Could not access clipboard automatically. Select and copy the text box.", "warn");
+      setFeedback("Clipboard access was blocked. Select and copy the report text box manually.", "warn");
     }
   }
 
@@ -62,7 +63,7 @@ export function initReport({ onReportsChanged, onStartNewTrip }) {
     try {
       const items = await fetchReportPhotoBlobs(report);
       if (items.length === 0) {
-        setFeedback("No photos linked to this report.", "warn");
+        setFeedback("No photos are linked to this report.", "warn");
         return;
       }
       for (const item of items) {
@@ -75,7 +76,7 @@ export function initReport({ onReportsChanged, onStartNewTrip }) {
         link.remove();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
       }
-      setFeedback(`Downloaded ${items.length} photo(s) for attachment.`, "ok");
+      setFeedback(`Downloaded ${items.length} photo${items.length === 1 ? "" : "s"} for attachment.`, "ok");
     } catch (error) {
       setFeedback(`Could not download photo: ${error.message}`, "err");
     }
@@ -92,7 +93,7 @@ export function initReport({ onReportsChanged, onStartNewTrip }) {
           text: report.text,
           files,
         });
-        setFeedback("Opened system share sheet with report text and photo(s).", "ok");
+        setFeedback("Opened share sheet with report text and photo attachment.", "ok");
         return;
       }
 
@@ -108,7 +109,7 @@ export function initReport({ onReportsChanged, onStartNewTrip }) {
       await copyReportText(report.text);
       await downloadReportPhotos(report);
       setFeedback(
-        "Web Share is not supported on this browser. Report text was copied and photo downloaded.",
+        "Web Share is unavailable on this browser. Report text was copied and photo downloaded.",
         "warn",
       );
     } catch (error) {
@@ -130,16 +131,19 @@ export function initReport({ onReportsChanged, onStartNewTrip }) {
       card.className = `report-card${report.status === "sent" ? " is-sent" : ""}`;
 
       const head = document.createElement("div");
-      head.className = "card-row";
+      head.className = "report-card-head";
 
       const titleWrap = document.createElement("div");
+      titleWrap.style.minWidth = "0";
       const title = document.createElement("h3");
       title.className = "card-title";
       title.textContent = report.authority.name ?? "Road Authority";
+
       const sub = document.createElement("p");
       sub.className = "card-desc";
       const certLabel = CERTAINTY_LABELS[report.authority.certainty] ?? report.authority.certainty;
-      sub.textContent = `${report.spot_ids.length} spot(s) • ${certLabel}`;
+      const spotCount = report.spot_ids.length;
+      sub.textContent = `${spotCount} spot${spotCount === 1 ? "" : "s"} (${certLabel})`;
       titleWrap.append(title, sub);
 
       const statusBadge = document.createElement("span");
@@ -148,9 +152,12 @@ export function initReport({ onReportsChanged, onStartNewTrip }) {
         report.status === "sent"
           ? report.ticket
             ? `Sent (#${report.ticket})`
-            : "Sent"
-          : "Draft";
+            : "Sent (locked)"
+          : "Draft (editable)";
       head.append(titleWrap, statusBadge);
+
+      const cardBody = document.createElement("div");
+      cardBody.className = "report-card-body";
 
       const textBlock = document.createElement("pre");
       textBlock.className = "report-text";
@@ -163,17 +170,31 @@ export function initReport({ onReportsChanged, onStartNewTrip }) {
         onShare: () => shareReport(report),
       });
 
-      card.append(head, textBlock, menu);
+      cardBody.append(textBlock, menu);
 
       const sentForm = document.createElement("form");
       sentForm.className = "sent-form";
 
+      const ticketField = document.createElement("div");
+      ticketField.className = "field";
+
+      const ticketId = `ticket-${report.id}`;
+      const ticketLabel = document.createElement("label");
+      ticketLabel.className = "field-label";
+      ticketLabel.htmlFor = ticketId;
+      ticketLabel.textContent = "Ticket or reference number (optional)";
+
       const ticketInput = document.createElement("input");
+      ticketInput.id = ticketId;
+      ticketInput.name = "ticket";
       ticketInput.type = "text";
+      ticketInput.autocomplete = "off";
+      ticketInput.spellcheck = false;
       ticketInput.className = "input";
       ticketInput.maxLength = 100;
-      ticketInput.placeholder = "Optional ticket number (e.g. LAPOR-12345)";
+      ticketInput.placeholder = "LAPOR-12345…";
       ticketInput.value = report.ticket ?? "";
+      ticketField.append(ticketLabel, ticketInput);
 
       const markBtn = document.createElement("button");
       markBtn.type = "submit";
@@ -191,53 +212,55 @@ export function initReport({ onReportsChanged, onStartNewTrip }) {
           if (currentTrip) saveCachedReports(currentTrip.id, reports);
           setFeedback(`Marked report for ${report.authority.name} as sent.`, "ok");
           renderCards();
-          onReportsChanged?.();
+          await onReportsChanged?.({ markedSent: true, reports });
         } catch (error) {
           setFeedback(`Could not save status: ${error.message}`, "err");
           markBtn.disabled = false;
         }
       });
 
-      sentForm.append(ticketInput, markBtn);
-      card.appendChild(sentForm);
+      sentForm.append(ticketField, markBtn);
+      cardBody.appendChild(sentForm);
+      card.append(head, cardBody);
       listEl.appendChild(card);
     }
   }
 
   async function syncReports(trip, { forceBuild = false } = {}) {
     currentTrip = trip;
-    setFeedback("");
+    if (!forceBuild) setFeedback("");
 
     if (!trip) {
       reports = [];
-      emptyReasonEl.textContent = "Capture a photo and confirm at least one spot first.";
+      emptyReasonEl.textContent = "Capture a photo and confirm at least one spot in Review first.";
       renderCards();
-      return;
+      return reports;
     }
 
     const cached = loadCachedReports(trip.id);
     const sentReports = cached.filter((r) => r.status === "sent");
-    const confirmedSpots = trip.spots.filter((s) => s.status === "confirmed");
-    const unreadySpots = confirmedSpots.filter((s) => !(s.authority && s.authority.id));
+    const sentSpotIds = new Set(sentReports.flatMap((r) => r.spot_ids ?? []));
+    const confirmedEditable = trip.spots.filter(
+      (s) => s.status === "confirmed" && !sentSpotIds.has(s.id),
+    );
+    const unreadySpots = confirmedEditable.filter((s) => !(s.authority && s.authority.id));
 
     if (unreadySpots.length > 0) {
       reports = sentReports;
-      emptyReasonEl.textContent = `${unreadySpots.length} confirmed spot(s) still need a map pin or road answer in Review.`;
+      emptyReasonEl.textContent = `${unreadySpots.length} confirmed spot${unreadySpots.length === 1 ? "" : "s"} still need a map pin or road answer in Review.`;
       renderCards();
-      return;
+      return reports;
     }
 
-    if (confirmedSpots.length === 0) {
+    if (confirmedEditable.length === 0) {
       reports = sentReports;
-      emptyReasonEl.textContent = "Confirm at least one spot in Review to build reports.";
+      if (sentReports.length > 0 && forceBuild) {
+        setFeedback("All confirmed spots in this trip are already marked as sent.", "ok");
+      } else if (sentReports.length === 0) {
+        emptyReasonEl.textContent = "Confirm at least one spot in Review to generate ready-to-send reports.";
+      }
       renderCards();
-      return;
-    }
-
-    if (!forceBuild && cached.length > 0 && sentReports.length === cached.length) {
-      reports = cached;
-      renderCards();
-      return;
+      return reports;
     }
 
     btnRebuild.disabled = true;
@@ -247,17 +270,21 @@ export function initReport({ onReportsChanged, onStartNewTrip }) {
       reports = merged;
       saveCachedReports(trip.id, merged);
       renderCards();
-      onReportsChanged?.();
+      await onReportsChanged?.({ markedSent: false, reports });
+      return reports;
     } catch (error) {
       if (sentReports.length > 0) {
         reports = sentReports;
-        setFeedback("All confirmed spots in this trip are already marked as sent.", "ok");
+        if (forceBuild) {
+          setFeedback("All confirmed spots in this trip are already marked as sent.", "ok");
+        }
         renderCards();
       } else {
         reports = [];
         emptyReasonEl.textContent = error.message;
         renderCards();
       }
+      return reports;
     } finally {
       btnRebuild.disabled = false;
     }
