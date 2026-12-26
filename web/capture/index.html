@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#ffffff" />
+    <title>Report a Pothole — JagaMarga</title>
+    <link rel="icon" href="data:," />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Lexend:wght@500;600;700&family=Source+Sans+3:wght@400;500;600;700&display=swap"
+    />
+    <link rel="stylesheet" href="/styles/tokens.css" />
+    <link rel="stylesheet" href="/styles/base.css" />
+    <link rel="stylesheet" href="/styles/views.css" />
+  </head>
+  <body>
+    <a href="#main-content" class="skip-link">Skip to main content</a>
+    <div class="app-shell">
+      <div id="shell-header"></div>
+
+      <main id="main-content" class="main-content is-full-bleed" tabindex="-1">
+        <!-- Full-bleed Page Context Band with 3-Step Workflow Tracker -->
+        <section class="page-band" aria-labelledby="capture-page-heading">
+          <div class="page-band-inner">
+            <div class="flow-bar">
+              <ol class="flow-steps" aria-label="Reporting workflow">
+                <li class="flow-step is-current">
+                  <a href="/capture/" class="flow-step-link" aria-current="step">
+                    <span class="flow-step-num">1</span>
+                    <span>Capture</span>
+                  </a>
+                </li>
+                <li class="flow-step">
+                  <a href="/reports/?tab=review" class="flow-step-link">
+                    <span class="flow-step-num">2</span>
+                    <span>Review &amp; Mark</span>
+                  </a>
+                </li>
+                <li class="flow-step">
+                  <a href="/reports/?tab=reports" class="flow-step-link">
+                    <span class="flow-step-num">3</span>
+                    <span>Official Reports</span>
+                  </a>
+                </li>
+              </ol>
+
+              <span id="capture-trip-scope" class="scope-chip is-private">
+                <span class="scope-chip-dot" aria-hidden="true"></span>
+                <span>Private to this device</span>
+              </span>
+            </div>
+
+            <header class="view-header">
+              <div>
+                <h1 id="capture-page-heading" class="view-title">Report Road Damage</h1>
+                <p class="view-desc">
+                  Take a close-up photo, upload from your gallery, or record a short trip. Next, you
+                  will review detections or mark potholes manually before sending.
+                </p>
+              </div>
+            </header>
+          </div>
+        </section>
+
+        <!-- Unified Capture Studio + Telemetry Panel -->
+        <div class="page-body">
+          <div class="capture-deck">
+            <div class="camera-pane">
+              <div class="mode-switch" role="tablist" aria-label="Capture mode">
+                <button
+                  type="button"
+                  id="mode-btn-photo"
+                  class="mode-btn is-active"
+                  role="tab"
+                  aria-selected="true"
+                  data-capture-mode="photo"
+                >
+                  <svg class="icon-sm" viewBox="0 0 24 24" aria-hidden="true">
+                    <path
+                      d="M9 4 7.17 6H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3.17L15 4H9Zm3 13a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9Z"
+                      fill="currentColor"
+                    />
+                  </svg>
+                  <span>Photo Mode</span>
+                </button>
+                <button
+                  type="button"
+                  id="mode-btn-video"
+                  class="mode-btn"
+                  role="tab"
+                  aria-selected="false"
+                  data-capture-mode="video"
+                >
+                  <svg class="icon-sm" viewBox="0 0 24 24" aria-hidden="true">
+                    <path
+                      d="M17 10.5V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3.5l4 4v-11l-4 4Z"
+                      fill="currentColor"
+                    />
+                  </svg>
+                  <span>Record Trip</span>
+                </button>
+              </div>
+
+              <div class="viewfinder">
+                <video id="camera-video" playsinline muted autoplay hidden></video>
+                <img id="photo-preview" width="960" height="720" alt="Captured road photo preview" hidden />
+                <div id="recording-pill" class="rec-indicator" role="status" aria-live="polite" hidden>
+                  <span class="rec-dot" aria-hidden="true"></span>
+                  <span id="rec-timer">00:00 / 01:30</span>
+                  <span id="rec-frames">0 frames</span>
+                </div>
+                <div id="camera-placeholder" class="viewfinder-overlay">
+                  <svg class="icon icon-xl" viewBox="0 0 24 24" aria-hidden="true">
+                    <path
+                      d="M9 4 7.17 6H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3.17L15 4H9Zm3 13a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9Z"
+                      fill="currentColor"
+                    />
+                  </svg>
+                  <p id="camera-status-text">
+                    Camera is off. Start the rear camera or upload a photo from your device.
+                  </p>
+                </div>
+              </div>
+
+              <p class="capture-tip">
+                <strong>Close-up tip:</strong> Photograph the pothole from close range so it fills
+                the frame. Small or distant potholes are frequently missed by automatic detection.
+              </p>
+
+              <div id="photo-controls" class="capture-actions">
+                <button type="button" id="btn-start-camera" class="btn btn-secondary">
+                  Start Camera
+                </button>
+                <button type="button" id="btn-take-photo" class="btn btn-accent" disabled>
+                  Take Photo
+                </button>
+                <label class="btn btn-ghost span-full" for="file-upload">
+                  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path
+                      d="M11 16V7.85l-2.6 2.6L7 9l5-5 5 5-1.4 1.45-2.6-2.6V16h-2Zm-5 4a2 2 0 0 1-2-2v-3h2v3h12v-3h2v3a2 2 0 0 1-2 2H6Z"
+                      fill="currentColor"
+                    />
+                  </svg>
+                  <span>Upload Photo from Gallery or Device</span>
+                  <input id="file-upload" name="road_photo" type="file" accept="image/*" hidden />
+                </label>
+              </div>
+
+              <div id="video-controls" class="video-controls" hidden>
+                <div class="safety-box">
+                  <strong>Mount before driving:</strong> Secure your phone and start recording while
+                  parked. Do not touch the screen while moving; review only after stopping.
+                </div>
+                <div class="capture-actions">
+                  <button type="button" id="btn-video-camera" class="btn btn-secondary">
+                    Start Camera
+                  </button>
+                  <button type="button" id="btn-record-toggle" class="btn btn-danger" disabled>
+                    Start Recording
+                  </button>
+                </div>
+                <p id="video-upload-meta" class="helper-text">
+                  Captures 2 JPEG frames/sec (max 90&nbsp;s / 180 frames) and uploads in batches of 10.
+                </p>
+              </div>
+
+              <div id="preview-bar" class="preview-bar" hidden>
+                <p id="preview-meta" class="preview-meta"></p>
+                <label id="gallery-gps-wrap" class="gallery-gps-check" for="gallery-use-gps" hidden>
+                  <input id="gallery-use-gps" name="gallery_use_gps" type="checkbox" />
+                  <span>
+                    Use my current GPS location (leave unchecked if this photo was taken elsewhere so
+                    you can place the map pin accurately in Review)
+                  </span>
+                </label>
+                <div class="action-row">
+                  <button type="button" id="btn-retake" class="btn btn-ghost">Retake</button>
+                  <button type="button" id="btn-send-photo" class="btn btn-primary">
+                    Analyze Photo
+                  </button>
+                </div>
+              </div>
+
+              <div class="sample-bar">
+                <div>
+                  <strong style="font-size: 0.9rem">Testing on a desktop browser?</strong>
+                  <p class="helper-text" style="margin: 0">
+                    Run the full flow using <code>web/sample/sample.jpg</code> and demo Depok
+                    coordinates.
+                  </p>
+                </div>
+                <button type="button" id="btn-try-sample" class="btn btn-sm btn-secondary">
+                  Try with a Sample
+                </button>
+              </div>
+
+              <div
+                id="capture-feedback"
+                class="status-strip"
+                role="status"
+                aria-live="polite"
+                hidden
+              ></div>
+            </div>
+
+            <aside class="telemetry-pane" aria-label="Capture telemetry and privacy">
+              <div class="telemetry-section">
+                <div class="card-head">
+                  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path
+                      d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z"
+                      fill="currentColor"
+                    />
+                  </svg>
+                  <h2 class="card-label">GPS Accuracy</h2>
+                  <span id="gps-badge" class="pill pill-neutral">Pending</span>
+                </div>
+                <p id="gps-value" class="metric-value">Waiting for fix…</p>
+                <p id="gps-hint" class="card-desc">
+                  Allow location access so the app can match the road authority automatically.
+                </p>
+              </div>
+
+              <div class="telemetry-section">
+                <div class="card-head">
+                  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path
+                      d="M12 2a1 1 0 0 1 1 1v2a1 1 0 1 1-2 0V3a1 1 0 0 1 1-1Zm0 16a1 1 0 0 1 1 1v2a1 1 0 1 1-2 0v-2a1 1 0 0 1 1-1Zm10-6a1 1 0 0 1-1 1h-2a1 1 0 1 1 0-2h2a1 1 0 0 1 1 1ZM5 12a1 1 0 0 1-1 1H2a1 1 0 1 1 0-2h2a1 1 0 0 1 1 1Zm7-5a5 5 0 1 1 0 10 5 5 0 0 1 0-10Z"
+                      fill="currentColor"
+                    />
+                  </svg>
+                  <h2 class="card-label">Screen Wake Lock</h2>
+                </div>
+                <div class="card-inline">
+                  <strong id="wakelock-value">Off</strong>
+                  <button
+                    type="button"
+                    id="wakelock-toggle"
+                    class="btn btn-sm btn-ghost"
+                    aria-pressed="false"
+                  >
+                    Test Lock
+                  </button>
+                </div>
+                <p id="wakelock-hint" class="card-desc">
+                  Keeps the screen awake during Record Trip mode.
+                </p>
+              </div>
+
+              <div class="telemetry-section is-subtle">
+                <h2 class="card-title">Privacy &amp; Data Scope</h2>
+                <p class="card-desc">
+                  Full photos stay private behind this device&rsquo;s trip token. Only a 320&nbsp;px
+                  pothole crop (EXIF removed) is sent to the free Gemini tier (Google may use
+                  free-tier content to improve its products) and displayed on the public map.
+                </p>
+              </div>
+            </aside>
+          </div>
+        </div>
+      </main>
+
+      <div id="shell-mobile-nav"></div>
+    </div>
+
+    <script type="module" src="/capture/page.js"></script>
+  </body>
+</html>

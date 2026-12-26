@@ -1,28 +1,31 @@
-// Review view controller: orchestrates SpotCard list, ManualMarker studio,
-// Retry Analysis (for failed trips), and readiness check before Report.
+// Review panel inside the unified My Reports workspace: orchestrates SpotCard list
+// (Pending review, Confirmed (editable), Dismissed, Sent (locked)), ManualMarker, and Retry Analysis.
 
 import { addSpot, analyze, patchSpot, photoUrl, waitForAnalysis } from "./api.js";
 import { createManualMarker } from "./components/manual-marker.js";
 import { createSpotCard } from "./components/spot-card.js";
-import { setStatusStrip } from "./lib/dom.js";
+import { setScopeChip, setStatusStrip } from "./lib/dom.js";
+import { loadCachedReports } from "./lib/storage.js";
 
-export function initReview({ onTripUpdated, onProceedToReport }) {
+export function initReview({ onTripUpdated, onOpenReportsTab }) {
   const emptyEl = document.getElementById("review-empty");
   const contentEl = document.getElementById("review-content");
   const btnOpenManual = document.getElementById("btn-open-manual");
+  const btnProceedReports = document.getElementById("btn-proceed-reports");
   const btnRetryAnalysis = document.getElementById("btn-retry-analysis");
   const btnRefresh = document.getElementById("btn-refresh-trip");
+  const btnNewTrip = document.getElementById("btn-new-trip");
   const summaryEl = document.getElementById("trip-summary");
+  const ownerEl = document.getElementById("review-trip-owner");
   const feedbackEl = document.getElementById("review-feedback");
   const spotsListEl = document.getElementById("spots-list");
   const readinessEl = document.getElementById("review-readiness-summary");
-  const btnGoReport = document.getElementById("btn-go-report");
 
   let currentTrip = null;
   let objectUrls = [];
   let leafletMaps = [];
 
-  const setFeedback = (msg, tone = "neutral") => setStatusStrip(feedbackEl, msg, tone);
+  const setFeedback = (msg, tone = "neutral", opts) => setStatusStrip(feedbackEl, msg, tone, opts);
 
   function cleanupRenderResources() {
     for (const map of leafletMaps) map.remove();
@@ -31,28 +34,39 @@ export function initReview({ onTripUpdated, onProceedToReport }) {
     objectUrls = [];
   }
 
+  function getSentSpotIds(tripId) {
+    const cached = loadCachedReports(tripId);
+    const ids = new Set();
+    for (const report of cached) {
+      if (report.status === "sent" && Array.isArray(report.spot_ids)) {
+        for (const id of report.spot_ids) ids.add(id);
+      }
+    }
+    return ids;
+  }
+
   const manualMarker = createManualMarker({
     onSubmitSpot: async (spotPayload) => {
       if (!currentTrip) return;
-      setFeedback("Saving marked pothole...");
+      setFeedback("Saving marked pothole…", "neutral", { loading: true });
       const created = await addSpot(currentTrip.id, spotPayload);
       currentTrip.spots.push(created);
-      setFeedback("Pothole spot added and confirmed.", "ok");
+      setFeedback("Pothole spot added as Confirmed (Editable).", "ok");
       await render(currentTrip);
-      onTripUpdated(currentTrip, { invalidatedDrafts: true });
+      await onTripUpdated(currentTrip, { invalidatedDrafts: true });
     },
     onError: (msg) => setFeedback(msg, "err"),
   });
 
   async function applySpotPatch(spot, changes, successMsg) {
-    setFeedback("Saving changes...");
+    setFeedback("Saving changes…", "neutral", { loading: true });
     try {
       const updated = await patchSpot(spot.id, changes);
       const idx = currentTrip.spots.findIndex((s) => s.id === spot.id);
       if (idx !== -1) currentTrip.spots[idx] = updated;
       setFeedback(successMsg, "ok");
       await render(currentTrip);
-      onTripUpdated(currentTrip, { invalidatedDrafts: true });
+      await onTripUpdated(currentTrip, { invalidatedDrafts: true });
     } catch (error) {
       setFeedback(`Update failed: ${error.message}`, "err");
     }
@@ -61,7 +75,7 @@ export function initReview({ onTripUpdated, onProceedToReport }) {
   async function retryFailedAnalysis() {
     if (!currentTrip || currentTrip.status !== "failed") return;
     btnRetryAnalysis.disabled = true;
-    setFeedback("Retrying automatic pothole detection...");
+    setFeedback("Retrying automatic pothole detection…", "neutral", { loading: true });
     try {
       await analyze(currentTrip.id, []);
       const refreshed = await waitForAnalysis(currentTrip.id, 1000);
@@ -72,7 +86,7 @@ export function initReview({ onTripUpdated, onProceedToReport }) {
         refreshed.status === "ready" ? "ok" : "warn",
       );
       await render(refreshed);
-      onTripUpdated(refreshed, { invalidatedDrafts: true });
+      await onTripUpdated(refreshed, { invalidatedDrafts: true });
     } catch (error) {
       setFeedback(`Retry failed: ${error.message}`, "err");
     } finally {
@@ -80,19 +94,48 @@ export function initReview({ onTripUpdated, onProceedToReport }) {
     }
   }
 
-  function updateReadiness(trip) {
-    const confirmed = trip.spots.filter((s) => s.status === "confirmed");
-    const blocking = confirmed.filter((s) => !(s.authority && s.authority.id));
-    if (confirmed.length === 0) {
-      readinessEl.textContent =
-        "Confirm at least 1 spot (or mark a pothole manually) to generate reports.";
-      btnGoReport.disabled = true;
+  function updateSummaryAndReadiness(trip, sentSpotIds) {
+    const pendingCount = trip.spots.filter((s) => s.status === "pending").length;
+    const confirmedEditable = trip.spots.filter(
+      (s) => s.status === "confirmed" && !sentSpotIds.has(s.id),
+    );
+    const sentLockedCount = trip.spots.filter((s) => sentSpotIds.has(s.id)).length;
+    const blocking = confirmedEditable.filter((s) => !(s.authority && s.authority.id));
+
+    summaryEl.replaceChildren();
+    const statusPill = document.createElement("span");
+    statusPill.className = `pill ${trip.status === "ready" ? "pill-ok" : "pill-warn"}`;
+    statusPill.textContent = trip.mode === "video" ? "Record Trip" : "Photo Mode";
+
+    const pendingPill = document.createElement("span");
+    pendingPill.className = "pill pill-warn";
+    pendingPill.textContent = `${pendingCount} pending`;
+
+    const editablePill = document.createElement("span");
+    editablePill.className = "pill pill-ok";
+    editablePill.textContent = `${confirmedEditable.length} confirmed (editable)`;
+
+    summaryEl.append(statusPill, pendingPill, editablePill);
+
+    if (sentLockedCount > 0) {
+      const sentPill = document.createElement("span");
+      sentPill.className = "pill pill-info";
+      sentPill.textContent = `${sentLockedCount} sent (locked)`;
+      summaryEl.appendChild(sentPill);
+    }
+
+    const hasReadyOrSent =
+      (confirmedEditable.length > 0 && blocking.length === 0) || sentLockedCount > 0;
+    if (btnProceedReports) btnProceedReports.hidden = !hasReadyOrSent;
+
+    if (confirmedEditable.length === 0 && sentLockedCount === 0) {
+      readinessEl.textContent = "Confirm at least 1 spot or mark a pothole manually.";
     } else if (blocking.length > 0) {
-      readinessEl.textContent = `${blocking.length} confirmed spot(s) still need a map pin or an answered road question.`;
-      btnGoReport.disabled = true;
+      readinessEl.textContent = `${blocking.length} confirmed spot(s) still need a map pin or road answer.`;
+    } else if (confirmedEditable.length > 0) {
+      readinessEl.textContent = `${confirmedEditable.length} confirmed spot(s) ready for Official Reports.`;
     } else {
-      readinessEl.textContent = `Ready: ${confirmed.length} confirmed spot(s) with matched road authority.`;
-      btnGoReport.disabled = false;
+      readinessEl.textContent = "All confirmed spots have been marked as sent.";
     }
   }
 
@@ -103,31 +146,28 @@ export function initReview({ onTripUpdated, onProceedToReport }) {
     if (!trip) {
       emptyEl.hidden = false;
       contentEl.hidden = true;
+      summaryEl.hidden = true;
+      setScopeChip(ownerEl, "No active trip on this device");
       btnOpenManual.hidden = true;
+      if (btnProceedReports) btnProceedReports.hidden = true;
       btnRetryAnalysis.hidden = true;
       btnRefresh.hidden = true;
+      btnNewTrip.hidden = true;
       manualMarker.close();
       return;
     }
 
     emptyEl.hidden = true;
     contentEl.hidden = false;
+    summaryEl.hidden = false;
+    setScopeChip(ownerEl, `Device trip #${trip.id.slice(0, 8)}`);
     btnOpenManual.hidden = trip.photos.length === 0;
     btnRetryAnalysis.hidden = trip.status !== "failed";
     btnRefresh.hidden = false;
+    btnNewTrip.hidden = false;
 
-    summaryEl.replaceChildren();
-    const statusPill = document.createElement("span");
-    statusPill.className = `pill ${trip.status === "ready" ? "pill-ok" : "pill-warn"}`;
-    statusPill.textContent = `Trip ${trip.status}`;
-
-    const modePill = document.createElement("span");
-    modePill.className = "pill pill-neutral";
-    modePill.textContent = trip.mode === "video" ? "Record Trip" : "Photo Mode";
-
-    const info = document.createElement("span");
-    info.textContent = `${trip.photos.length} photo(s) • ${trip.spots.length} spot(s)`;
-    summaryEl.append(statusPill, modePill, info);
+    const sentSpotIds = getSentSpotIds(trip.id);
+    updateSummaryAndReadiness(trip, sentSpotIds);
 
     spotsListEl.replaceChildren();
 
@@ -189,6 +229,7 @@ export function initReview({ onTripUpdated, onProceedToReport }) {
           spot,
           index,
           loadedPhotoUrl: photoUrlCache.get(spot.photo_id),
+          isLocked: sentSpotIds.has(spot.id),
           registerMap: (map) => leafletMaps.push(map),
           onPatch: applySpotPatch,
           onWarn: (msg) => setFeedback(msg, "warn"),
@@ -196,15 +237,13 @@ export function initReview({ onTripUpdated, onProceedToReport }) {
         spotsListEl.appendChild(card);
       }
     }
-
-    updateReadiness(trip);
   }
 
   btnOpenManual.addEventListener("click", () => {
     if (currentTrip) manualMarker.open(currentTrip.photos);
   });
+  btnProceedReports?.addEventListener("click", () => onOpenReportsTab?.());
   btnRetryAnalysis.addEventListener("click", retryFailedAnalysis);
-  btnGoReport.addEventListener("click", onProceedToReport);
 
   return {
     render,

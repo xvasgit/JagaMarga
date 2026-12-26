@@ -1,42 +1,98 @@
-/* JagaMarga design tokens: Asphalt Slate + Safety Amber + Trust Emerald. */
+/* JagaMarga civic cartography design tokens.
+   Core palette: Civic Teal (#0F766E) + Road-Work Orange (#C2410C / #EA580C)
+   on Survey Paper (#F8FAFC) & Map Sheet (#FFFFFF) with Asphalt Ink (#0F172A).
+   Severity data ramp uses colorblind-safe Crimson / Ochre / Civic Blue, kept
+   distinct from the Teal UI chrome. */
 
 :root {
-  --bg: #f4f5f7;
+  color-scheme: light;
+
+  /* Core surfaces & ink */
+  --bg: #f8fafc;
   --surface: #ffffff;
-  --surface-subtle: #f8fafc;
-  --surface-muted: #eef2f6;
-  --border: #dfe5ec;
-  --border-strong: #c4cfdc;
+  --surface-subtle: #f1f5f9;
+  --surface-muted: #e2e8f0;
+  --border: #d8e1ec;
+  --border-strong: #94a3b8;
 
   --text: #0f172a;
   --text-secondary: #334155;
-  --text-muted: #5b697c;
+  --text-muted: #475569;
 
-  --primary: #0f172a;
-  --primary-hover: #1e293b;
-  --accent: #d97706;
-  --accent-hover: #b45309;
-  --accent-soft: #fef3c7;
-  --accent-text: #92400e;
+  /* Brand & action colors (all >= 4.5:1 AA with their paired foregrounds) */
+  --primary: #0f766e;
+  --primary-hover: #115e59;
+  --primary-soft: #ccfbf1;
+  --primary-text: #115e59;
 
-  --ok-bg: #dcfce7;
-  --ok-text: #166534;
-  --ok-solid: #0f766e;
+  --ink-strong: #0f172a;
+  --ink-strong-hover: #1e293b;
+
+  --accent: #c2410c;
+  --accent-hover: #9a3412;
+  --accent-vivid: #ea580c;
+  --accent-soft: #ffedd5;
+  --accent-text: #9a3412;
+
+  /* Semantic feedback & status */
+  --ok-bg: #d1fae5;
+  --ok-text: #065f46;
+  --ok-solid: #047857;
+  --ok-hover: #065f46;
 
   --warn-bg: #fef3c7;
   --warn-text: #92400e;
+  --warn-solid: #b45309;
 
   --err-bg: #fee2e2;
   --err-text: #991b1b;
-  --err-solid: #dc2626;
+  --err-solid: #b91c1c;
+  --err-hover: #991b1b;
 
-  --info-bg: #e0f2fe;
-  --info-text: #075985;
+  --info-bg: #dbeafe;
+  --info-text: #1e40af;
+  --info-solid: #1d4ed8;
 
-  --radius: 14px;
-  --radius-sm: 10px;
+  /* Colorblind-safe map severity ramp (separate from UI teal) */
+  --sev-severe: #b91c1c;
+  --sev-moderate: #b45309;
+  --sev-minor: #1d4ed8;
+
+  /* Typography */
+  --font-display: "Lexend", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-body: "Source Sans 3", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "Fira Code", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Spacing & geometry (deliberate hierarchy: outer frames vs inner controls) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  --radius-lg: 12px;
+  --radius: 8px;
+  --radius-sm: 6px;
   --touch-min: 44px;
-  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
-  --shadow-md: 0 4px 14px rgba(15, 23, 42, 0.08);
-  --max-width: 70rem;
+
+  /* Structural elevation scale */
+  --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.06);
+  --shadow-md: 0 10px 28px rgba(15, 23, 42, 0.14);
+
+  /* Motion tokens (compositor-friendly transform/opacity only) */
+  --dur-fast: 140ms;
+  --dur-base: 220ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Z-index layers (always above Leaflet panes 400..1000) */
+  --z-map: 1;
+  --z-nav: 1100;
+  --z-backdrop: 1200;
+  --z-drawer: 1300;
+  --z-progress: 1400;
+
+  --max-width: 78rem;
 }
