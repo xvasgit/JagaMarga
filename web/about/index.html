@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#ffffff" />
+    <title>About JagaMarga — How It Works</title>
+    <link rel="icon" href="data:," />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Lexend:wght@500;600;700&family=Source+Sans+3:wght@400;500;600;700&display=swap"
+    />
+    <link rel="stylesheet" href="/styles/tokens.css" />
+    <link rel="stylesheet" href="/styles/base.css" />
+    <link rel="stylesheet" href="/styles/views.css" />
+  </head>
+  <body class="page-about">
+    <a href="#main-content" class="skip-link">Skip to main content</a>
+    <div class="app-shell">
+      <div id="shell-header"></div>
+      <div class="about-edge-fade is-top" aria-hidden="true"></div>
+      <div class="about-edge-fade is-bottom" aria-hidden="true"></div>
+
+      <main id="main-content" class="main-content about-main" tabindex="-1">
+        <!-- Compact Hero matching JagaMarga Civic Teal & Road-Work Orange -->
+        <section class="about-hero scroll-reveal" aria-labelledby="about-heading">
+          <div class="about-hero-inner">
+            <h1 id="about-heading" class="about-hero-title">
+              From Pothole Photo to the Right Official Report
+            </h1>
+            <p class="about-hero-desc">
+              Official complaint portals exist across Jakarta, Depok, and Bekasi, yet citizens rarely
+              know which agency maintains a given stretch of road. <span translate="no">JagaMarga</span>
+              turns your road photo into a verified Indonesian report routed by deterministic rules.
+            </p>
+            <div class="about-hero-actions">
+              <a href="/capture/" class="btn btn-accent">Report a Pothole</a>
+              <a href="/" class="btn btn-about-ghost">Explore Road Map</a>
+            </div>
+            <ul class="about-region-strip" aria-label="Supported coverage areas">
+              <li>DKI Jakarta</li>
+              <li>Kota Depok</li>
+              <li>Kota Bekasi</li>
+              <li>Jabodetabek Toll Roads</li>
+            </ul>
+          </div>
+        </section>
+
+        <!-- Alternating Left-Right Full-Pill Relay Capsules inside an External Curved Flow Track -->
+        <section class="about-relay" aria-label="Step-by-step system walkthrough">
+          <!-- Stage 1: Text Left | Card Right -->
+          <article class="relay-row is-left-flow">
+            <div class="relay-capsule scroll-reveal">
+              <div class="relay-copy">
+                <span class="relay-step-tag">Stage 1</span>
+                <h2 class="relay-title">Capture Up Close on the Road</h2>
+                <p class="relay-desc">
+                  Photograph a pothole from close range, upload an image from your gallery, or record
+                  a short 2&nbsp;fps trip with GPS tracking. Gallery uploads leave live GPS unchecked
+                  by default so photos taken earlier never get tagged to the wrong street.
+                </p>
+                <a href="/capture/" class="relay-link">Open Capture Studio</a>
+              </div>
+
+              <div class="relay-card">
+                <div class="relay-card-head">
+                  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path
+                      d="M9 4 7.17 6H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3.17L15 4H9Zm3 13a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9Z"
+                      fill="currentColor"
+                    />
+                  </svg>
+                  <strong>Field-Ready Capture Modes</strong>
+                </div>
+                <ul class="relay-facts">
+                  <li><strong>Photo Mode:</strong> 960&nbsp;px JPEG compression directly in browser</li>
+                  <li><strong>Gallery Upload:</strong> Safe manual pin placement in Review</li>
+                  <li><strong>Record Trip:</strong> 2 frames/sec, max 90&nbsp;s (180 frames) with Wake Lock</li>
+                  <li><strong>Desktop Demo:</strong> Built-in Depok sample ready in one tap</li>
+                </ul>
+              </div>
+            </div>
+          </article>
+
+          <!-- Stage 2: Card Left | Text Right -->
+          <article class="relay-row is-reversed is-right-flow">
+            <div class="relay-capsule scroll-reveal">
+              <div class="relay-copy">
+                <span class="relay-step-tag">Stage 2</span>
+                <h2 class="relay-title">Review Detections &amp; Mark Manually</h2>
+                <p class="relay-desc">
+                  YOLO11n locates potholes and Gemini suggests a severity estimate, but computer
+                  vision still misses small or distant holes. You can mark any pothole manually by
+                  tapping, dragging, or using keyboard controls — and you always decide the final
+                  severity.
+                </p>
+                <a href="/reports/?tab=review" class="relay-link">Open Review &amp; Mark</a>
+              </div>
+
+              <div class="relay-card is-highlight">
+                <div class="relay-card-head">
+                  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path
+                      d="M19 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2Zm0 16H5V5h14v14Zm-8.2-3.3 5.9-5.9-1.4-1.4-4.5 4.5-2.1-2.1-1.4 1.4 3.5 3.5Z"
+                      fill="currentColor"
+                    />
+                  </svg>
+                  <strong>Measured AI Evaluation (Honest Limits)</strong>
+                </div>
+                <div class="relay-stat-pair">
+                  <div class="relay-stat-box">
+                    <strong class="relay-stat-num">14 / 27</strong>
+                    <span>Unseen Indonesian road photos where YOLO11n found the main pothole (10/15 larger; 3/13 false alarms)</span>
+                  </div>
+                  <div class="relay-stat-box">
+                    <strong class="relay-stat-num">12–13 / 27</strong>
+                    <span>Gemini vs. human severity agreement (same rater agreed with himself 13/27 times)</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- Stage 3: Text Left | Card Right -->
+          <article class="relay-row is-left-flow">
+            <div class="relay-capsule scroll-reveal">
+              <div class="relay-copy">
+                <span class="relay-step-tag">Stage 3</span>
+                <h2 class="relay-title">Deterministic Road Authority Routing</h2>
+                <p class="relay-desc">
+                  AI never picks the government agency. Deterministic Bina Marga road rules match your
+                  verified pin to the responsible authority — handling split corridors like
+                  <strong>Jalan Margonda Raya</strong> in Depok and asking a quick road or toll
+                  question whenever a boundary is ambiguous.
+                </p>
+                <a href="/roads/" class="relay-link">Browse Public Roads Directory</a>
+              </div>
+
+              <div class="relay-card">
+                <div class="relay-card-head">
+                  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path
+                      d="M15 5.1 9 3 3 5.2v15.7l6-2.1 6 2.1 6-2.2V3l-6 2.1ZM9 5.2l4 1.4v12.2l-4-1.4V5.2Zm-4 1.4 2-.7v12.2l-2 .7V6.6Zm14 10.8-2 .7V5.9l2-.7v12.2Z"
+                      fill="currentColor"
+                    />
+                  </svg>
+                  <strong>Supported Jabodetabek Authorities</strong>
+                </div>
+                <ul class="relay-authority-list">
+                  <li><strong>Dinas Bina Marga DKI Jakarta</strong><span>JAKI / CRM</span></li>
+                  <li><strong>Kementerian PU</strong><span>National roads via SP4N-LAPOR</span></li>
+                  <li><strong>Dinas BMPR Jawa Barat</strong><span>Provincial roads via Teman Jabar</span></li>
+                  <li><strong>Dinas PUPR Kota Depok</strong><span>City roads via SP4N-LAPOR</span></li>
+                  <li><strong>Dinas BMSDA Kota Bekasi</strong><span>City roads via SP4N-LAPOR</span></li>
+                  <li><strong>BPJT &amp; Toll Operators</strong><span>Jabodetabek toll corridors</span></li>
+                </ul>
+              </div>
+            </div>
+          </article>
+
+          <!-- Stage 4: Card Left | Text Right -->
+          <article class="relay-row is-reversed is-right-flow">
+            <div class="relay-capsule scroll-reveal">
+              <div class="relay-copy">
+                <span class="relay-step-tag">Stage 4</span>
+                <h2 class="relay-title">Privacy-First Official Dispatch</h2>
+                <p class="relay-desc">
+                  Confirmed spots are grouped into one ready-to-send Indonesian report per authority.
+                  You stay in control: share text and photo through your phone, open official portals,
+                  and mark reports as sent. Full photos stay private behind your device&rsquo;s trip
+                  token.
+                </p>
+                <a href="/reports/?tab=reports" class="relay-link">Open Official Reports</a>
+              </div>
+
+              <div class="relay-card">
+                <div class="relay-card-head">
+                  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path
+                      d="M12 2 4 5v6.1c0 5.05 3.41 9.76 8 10.9 4.59-1.14 8-5.85 8-10.9V5l-8-3Zm0 17.93c-3.48-1.08-6-4.74-6-8.83V6.3l6-2.25 6 2.25v4.8c0 4.09-2.52 7.75-6 8.83Z"
+                      fill="currentColor"
+                    />
+                  </svg>
+                  <strong>Safety &amp; Privacy Checks</strong>
+                </div>
+                <div class="relay-stat-single">
+                  <strong class="relay-stat-num">0 / 25</strong>
+                  <span>Text-overlay injections leaked into the Indonesian report sentence across 5 overlay types</span>
+                </div>
+                <ul class="relay-facts">
+                  <li>Only 320&nbsp;px EXIF-stripped pothole crops leave your trip token</li>
+                  <li>Deterministic backend check rejects digits in AI descriptions</li>
+                  <li>App never auto-sends reports to government agencies</li>
+                </ul>
+              </div>
+            </div>
+          </article>
+        </section>
+
+        <!-- Team Section -->
+        <section class="about-team-section scroll-reveal" aria-labelledby="team-heading">
+          <div class="about-team-head">
+            <h2 id="team-heading" class="about-closing-title">Built by the <span translate="no">JagaMarga</span> Team</h2>
+            <p class="about-closing-desc">
+              Four-person engineering team for ForgeHacks December 2026 (AI for Social Good).
+            </p>
+          </div>
+
+          <ul class="about-team-grid">
+            <li class="team-card">
+              <span class="team-avatar" aria-hidden="true">AR</span>
+              <h3 class="team-name">Arif</h3>
+              <p class="team-role">AI &amp; Computer Vision</p>
+              <p class="team-scope">
+                YOLO11n ONNX pothole detector, trip grouping, Gemini severity estimation, and model
+                evaluation.
+              </p>
+            </li>
+
+            <li class="team-card">
+              <span class="team-avatar" aria-hidden="true">AD</span>
+              <h3 class="team-name">Adit</h3>
+              <p class="team-role">Backend &amp; Authority Engine</p>
+              <p class="team-scope">
+                FastAPI pipeline, SQLite trip storage, deterministic Bina Marga authority matching,
+                and API test suite.
+              </p>
+            </li>
+
+            <li class="team-card">
+              <span class="team-avatar" aria-hidden="true">MK</span>
+              <h3 class="team-name">Mike</h3>
+              <p class="team-role">Frontend &amp; Field UX</p>
+              <p class="team-scope">
+                Responsive mobile and desktop web app, interactive road map, manual pothole marking,
+                and report workflow.
+              </p>
+            </li>
+
+            <li class="team-card">
+              <span class="team-avatar" aria-hidden="true">RZ</span>
+              <h3 class="team-name">Razqa</h3>
+              <p class="team-role">Authority Channels &amp; Field QA</p>
+              <p class="team-scope">
+                Official Jabodetabek reporting channels catalog, submission guides, and on-road
+                field verification.
+              </p>
+            </li>
+          </ul>
+        </section>
+
+        <!-- Compact Closing CTA -->
+        <section class="about-closing-cta scroll-reveal" aria-labelledby="closing-heading">
+          <h2 id="closing-heading" class="about-closing-title">Ready to Try <span translate="no">JagaMarga</span>?</h2>
+          <p class="about-closing-desc">
+            Start with your camera, a gallery image, or the built-in Depok sample photo.
+          </p>
+          <div class="about-hero-actions">
+            <a href="/capture/" class="btn btn-accent">Report a Pothole</a>
+            <a href="/" class="btn btn-about-ghost">Open Road Damage Map</a>
+          </div>
+        </section>
+      </main>
+
+      <div id="shell-mobile-nav"></div>
+    </div>
+
+    <script type="module" src="/about/page.js"></script>
+  </body>
+</html>

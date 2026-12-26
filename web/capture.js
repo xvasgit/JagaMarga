@@ -13,7 +13,7 @@ const VIDEO_MAX_FRAMES = 180;
 const UPLOAD_BATCH_SIZE = 10;
 
 // Demo coordinate along Jalan Ir. H. Juanda (Depok) so judges can test road questions too.
-const SAMPLE_PHOTO_PATH = "./sample/sample.jpg";
+const SAMPLE_PHOTO_PATH = "/sample/sample.jpg";
 const SAMPLE_DEMO_FIX = { lat: -6.37935, lon: 106.84923, accuracy_m: 9 };
 
 export function initCapture({ onTripAnalyzed }) {
@@ -78,7 +78,7 @@ export function initCapture({ onTripAnalyzed }) {
   let recUploadError = null;
   let recCapturingFrame = false;
 
-  const setFeedback = (msg, tone = "neutral") => setStatusStrip(feedbackEl, msg, tone);
+  const setFeedback = (msg, tone = "neutral", opts) => setStatusStrip(feedbackEl, msg, tone, opts);
 
   function formatDuration(seconds) {
     const mins = Math.floor(seconds / 60);
@@ -211,7 +211,7 @@ export function initCapture({ onTripAnalyzed }) {
         wakeLock = null;
         if (!wakeRequested) {
           wakeValueEl.textContent = "Off";
-          wakeToggleBtn.textContent = "Test lock";
+          wakeToggleBtn.textContent = "Test Lock";
           wakeToggleBtn.setAttribute("aria-pressed", "false");
         } else {
           wakeValueEl.textContent = "Paused";
@@ -235,14 +235,14 @@ export function initCapture({ onTripAnalyzed }) {
       wakeLock = null;
     }
     wakeValueEl.textContent = "Off";
-    wakeToggleBtn.textContent = "Test lock";
+    wakeToggleBtn.textContent = "Test Lock";
     wakeToggleBtn.setAttribute("aria-pressed", "false");
     wakeHintEl.textContent = "Keeps the screen awake during Record Trip mode.";
   }
 
   async function handleVisibilityChange() {
     if (document.visibilityState === "hidden" && isRecording) {
-      await stopRecordingAndAnalyze("Screen locked — finishing with frames already captured...");
+      await stopRecordingAndAnalyze("Screen locked — finishing with frames already captured…");
       return;
     }
     if (document.visibilityState === "visible" && wakeRequested && !wakeLock) {
@@ -262,7 +262,7 @@ export function initCapture({ onTripAnalyzed }) {
     setFeedback("");
     btnStartCamera.disabled = true;
     btnVideoCamera.disabled = true;
-    cameraStatusTextEl.textContent = "Starting rear camera...";
+    cameraStatusTextEl.textContent = "Starting rear camera…";
     try {
       stream = await navigator.mediaDevices.getUserMedia({
         video: {
@@ -324,8 +324,8 @@ export function initCapture({ onTripAnalyzed }) {
         ? "Gallery photo (place pin in Review)"
         : latestFix
           ? `GPS ±${Math.round(latestFix.accuracy_m)} m`
-          : "No GPS fix (pin in Review)";
-    previewMetaEl.textContent = `JPEG ${width}×${height} (${kb} KB) • ${gpsSummary}`;
+          : "No GPS fix (place pin in Review)";
+    previewMetaEl.textContent = `JPEG ${width}×${height} (${kb} KB) — ${gpsSummary}`;
     setFeedback("");
     syncCameraButtons();
   }
@@ -365,17 +365,17 @@ export function initCapture({ onTripAnalyzed }) {
     btnRetake.disabled = true;
     syncCameraButtons();
     try {
-      setFeedback("Creating photo trip...");
+      setFeedback("Creating photo trip…", "neutral", { loading: true });
       const { trip_id: tripId } = await createTrip("photo");
-      setFeedback("Uploading photo...");
+      setFeedback("Uploading photo…", "neutral", { loading: true });
       await uploadPhotos(tripId, [{ blob, takenAt }]);
-      setFeedback("Running YOLO detection & severity analysis...");
+      setFeedback("Running YOLO detection & severity analysis…", "neutral", { loading: true });
       await analyze(tripId, gpsTrack);
       const analyzedTrip = await waitForAnalysis(tripId, 1000);
       setFeedback(
         analyzedTrip.status === "failed"
-          ? "Analysis failed. You can retry or mark potholes manually in Review."
-          : `Done: ${analyzedTrip.spots.length} damage spot(s) found. Opening Review...`,
+          ? "Analysis failed. Opening Review so you can retry or mark potholes manually…"
+          : `Done: ${analyzedTrip.spots.length} damage spot(s) found. Opening Review…`,
         analyzedTrip.status === "failed" ? "warn" : "ok",
       );
       clearPendingPhoto();
@@ -393,7 +393,7 @@ export function initCapture({ onTripAnalyzed }) {
 
   async function trySamplePhoto() {
     if (isRecording || isSubmitting) return;
-    setFeedback("Loading sample road photo...");
+    setFeedback("Loading sample road photo…", "neutral", { loading: true });
     try {
       const response = await fetch(SAMPLE_PHOTO_PATH);
       if (!response.ok) {
@@ -423,7 +423,7 @@ export function initCapture({ onTripAnalyzed }) {
         if (recUploadError) return;
         await uploadPhotos(tripId, batch);
         recUploadedCount += batch.length;
-        videoUploadMetaEl.textContent = `Uploaded ${recUploadedCount} of ${recFrameCount} captured frames...`;
+        videoUploadMetaEl.textContent = `Uploaded ${recUploadedCount} of ${recFrameCount} captured frames…`;
       })
       .catch((error) => {
         recUploadError = error;
@@ -434,7 +434,7 @@ export function initCapture({ onTripAnalyzed }) {
   async function captureVideoFrame() {
     if (!isRecording || recCapturingFrame || !stream || !videoEl.videoWidth) return;
     if (recFrameCount >= VIDEO_MAX_FRAMES) {
-      await stopRecordingAndAnalyze("Reached 90-second limit (180 frames). Analyzing...");
+      await stopRecordingAndAnalyze("Reached 90-second limit (180 frames). Analyzing…");
       return;
     }
     recCapturingFrame = true;
@@ -447,7 +447,7 @@ export function initCapture({ onTripAnalyzed }) {
       recFramesEl.textContent = `${recFrameCount} frame${recFrameCount === 1 ? "" : "s"}`;
       if (recFrameQueue.length >= UPLOAD_BATCH_SIZE) flushFrameBatch(recTripId);
       if (recFrameCount >= VIDEO_MAX_FRAMES) {
-        await stopRecordingAndAnalyze("Reached 90-second limit (180 frames). Analyzing...");
+        await stopRecordingAndAnalyze("Reached 90-second limit (180 frames). Analyzing…");
       }
     } catch (error) {
       setFeedback(`Frame capture warning: ${error.message}`, "warn");
@@ -459,7 +459,7 @@ export function initCapture({ onTripAnalyzed }) {
   async function startRecording() {
     if (!stream || isRecording || isSubmitting) return;
     isSubmitting = true;
-    setFeedback("Starting video trip...");
+    setFeedback("Starting video trip…");
     try {
       const { trip_id: tripId } = await createTrip("video");
       recTripId = tripId;
@@ -488,7 +488,7 @@ export function initCapture({ onTripAnalyzed }) {
         const elapsed = Math.min(VIDEO_MAX_SECONDS, (Date.now() - recStartMs) / 1000);
         recTimerEl.textContent = `${formatDuration(elapsed)} / 01:30`;
         if (elapsed >= VIDEO_MAX_SECONDS && isRecording) {
-          stopRecordingAndAnalyze("Reached 90-second limit. Analyzing frames...");
+          stopRecordingAndAnalyze("Reached 90-second limit. Analyzing frames…");
         }
       }, 250);
     } catch (error) {
@@ -498,7 +498,7 @@ export function initCapture({ onTripAnalyzed }) {
     }
   }
 
-  async function stopRecordingAndAnalyze(reasonMessage = "Finishing uploads & analyzing trip...") {
+  async function stopRecordingAndAnalyze(reasonMessage = "Finishing uploads & analyzing trip…") {
     if (!isRecording) return;
     isRecording = false;
     isSubmitting = true;
@@ -524,7 +524,9 @@ export function initCapture({ onTripAnalyzed }) {
         setFeedback("No frames were captured. Try recording for at least 1 second.", "warn");
         return;
       }
-      setFeedback(`Analyzing ${recUploadedCount} frames for potholes...`);
+      setFeedback(`Analyzing ${recUploadedCount} frames for potholes…`, "neutral", {
+        loading: true,
+      });
       await analyze(tripId, buildGpsTrackSnapshot());
       const analyzedTrip = await waitForAnalysis(tripId, 1200);
       setFeedback(

@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#ffffff" />
+    <title>Public Roads &amp; Reports — JagaMarga</title>
+    <link rel="icon" href="data:," />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Lexend:wght@500;600;700&family=Source+Sans+3:wght@400;500;600;700&display=swap"
+    />
+    <link rel="stylesheet" href="/styles/tokens.css" />
+    <link rel="stylesheet" href="/styles/base.css" />
+    <link rel="stylesheet" href="/styles/views.css" />
+  </head>
+  <body>
+    <a href="#main-content" class="skip-link">Skip to main content</a>
+    <div class="app-shell">
+      <div id="shell-header"></div>
+
+      <main id="main-content" class="main-content is-full-bleed" tabindex="-1">
+        <!-- Full-bleed Civic Teal Top Context Band -->
+        <section class="page-band" aria-labelledby="roads-page-heading">
+          <div class="page-band-inner">
+            <div class="flow-bar">
+              <span class="scope-chip is-private">
+                <span class="scope-chip-dot" aria-hidden="true"></span>
+                <span>Public Verified Directory — Confirmed Road Reports</span>
+              </span>
+              <span id="roads-total-chip" class="scope-chip" role="status" aria-live="polite">
+                Loading public reports…
+              </span>
+            </div>
+
+            <header class="view-header">
+              <div>
+                <h1 id="roads-page-heading" class="view-title">Public Roads &amp; Reports</h1>
+                <p class="view-desc">
+                  Inspect confirmed pothole crops, road managers, coordinates, and authority
+                  breakdowns across Jakarta, Kota Depok, and Kota Bekasi.
+                </p>
+              </div>
+              <div class="header-actions">
+                <a href="/capture/" class="btn btn-accent">
+                  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path
+                      d="M9 4 7.17 6H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3.17L15 4H9Zm3 13a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9Z"
+                      fill="currentColor"
+                    />
+                  </svg>
+                  <span>Report a Pothole</span>
+                </a>
+                <a href="/" class="btn btn-ghost">Open Map View</a>
+                <button type="button" id="btn-reload-roads" class="btn btn-ghost btn-sm">
+                  Reload
+                </button>
+              </div>
+            </header>
+          </div>
+        </section>
+
+        <div class="page-body">
+          <!-- Authority Breakdown Strip (derived live from GET /api/map) -->
+          <section aria-labelledby="authority-summary-heading">
+            <div class="section-subhead">
+              <div>
+                <h2 id="authority-summary-heading" class="subsection-title">
+                  Breakdown by Road Authority
+                </h2>
+                <p class="helper-text" style="margin: 0">
+                  Select an authority card to filter confirmed public spots below.
+                </p>
+              </div>
+            </div>
+            <div id="roads-authority-cards" class="authority-summary-grid" style="margin-top: 0.75rem"></div>
+          </section>
+
+          <!-- Unified Filter & Public Report Cards Deck -->
+          <section class="roads-directory-deck" aria-labelledby="directory-heading">
+            <div class="roads-toolbar">
+              <div class="roads-toolbar-head">
+                <h2 id="directory-heading" class="subsection-title">Confirmed Public Spots</h2>
+                <span id="roads-filtered-count" class="helper-text" style="margin: 0"></span>
+              </div>
+
+              <div class="roads-controls-grid">
+                <div class="field">
+                  <label class="field-label" for="roads-search">Search road or authority</label>
+                  <input
+                    id="roads-search"
+                    name="roads_search"
+                    type="search"
+                    autocomplete="off"
+                    class="input input-sm"
+                    placeholder="Jalan Margonda…"
+                  />
+                </div>
+
+                <div class="field">
+                  <label class="field-label" for="roads-authority">Authority</label>
+                  <select id="roads-authority" name="roads_authority" class="input input-sm">
+                    <option value="all">All authorities</option>
+                  </select>
+                </div>
+
+                <div class="field">
+                  <label class="field-label" for="roads-severity">Severity</label>
+                  <select id="roads-severity" name="roads_severity" class="input input-sm">
+                    <option value="all">All severities</option>
+                    <option value="severe">Severe</option>
+                    <option value="moderate">Moderate</option>
+                    <option value="minor">Minor</option>
+                  </select>
+                </div>
+
+                <div class="field">
+                  <label class="field-label" for="roads-sort">Sort by</label>
+                  <select id="roads-sort" name="roads_sort" class="input input-sm">
+                    <option value="severity">Severity (highest first)</option>
+                    <option value="road">Road name (A–Z)</option>
+                    <option value="authority">Authority (A–Z)</option>
+                  </select>
+                </div>
+
+                <div class="roads-reset-wrap">
+                  <button type="button" id="btn-reset-roads" class="btn btn-secondary btn-sm">
+                    Reset Filters
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div id="roads-cards-grid" class="public-reports-grid"></div>
+          </section>
+
+          <!-- Official Jabodetabek Road Authority Channel Reference -->
+          <section class="card" aria-labelledby="channels-ref-heading">
+            <div class="section-subhead" style="margin-bottom: 0.8rem">
+              <div>
+                <h2 id="channels-ref-heading" class="subsection-title">
+                  Official Road Authority Channels (Jabodetabek)
+                </h2>
+                <p class="helper-text" style="margin: 0">
+                  JagaMarga routes each confirmed spot deterministically to one of these managers
+                  and never sends reports automatically.
+                </p>
+              </div>
+            </div>
+
+            <div class="channels-ref-grid">
+              <div class="channel-ref-item">
+                <strong>Dinas Bina Marga DKI Jakarta</strong>
+                <span>Provincial &amp; city roads inside DKI Jakarta</span>
+                <span class="channel-ref-meta">Channel: JAKI / CRM / Hotline</span>
+              </div>
+              <div class="channel-ref-item">
+                <strong>Kementerian PU</strong>
+                <span>National roads across Depok &amp; Bekasi corridors</span>
+                <span class="channel-ref-meta">Channel: SP4N-LAPOR (lapor.go.id)</span>
+              </div>
+              <div class="channel-ref-item">
+                <strong>Dinas BMPR Provinsi Jawa Barat</strong>
+                <span>Provincial roads in West Java</span>
+                <span class="channel-ref-meta">Channel: Teman Jabar / SP4N-LAPOR</span>
+              </div>
+              <div class="channel-ref-item">
+                <strong>Dinas PUPR Kota Depok &amp; BMSDA Kota Bekasi</strong>
+                <span>Municipal city roads in Depok and Bekasi</span>
+                <span class="channel-ref-meta">Channel: SP4N-LAPOR</span>
+              </div>
+              <div class="channel-ref-item">
+                <strong>BPJT &amp; Toll Road Operators</strong>
+                <span>Jabodetabek toll corridors</span>
+                <span class="channel-ref-meta">Channel: Toll Operator Call Center</span>
+              </div>
+            </div>
+          </section>
+        </div>
+      </main>
+
+      <div id="shell-mobile-nav"></div>
+    </div>
+
+    <script type="module" src="/roads/page.js"></script>
+  </body>
+</html>

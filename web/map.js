@@ -1,27 +1,122 @@
 // Public map view controller: renders confirmed spots from GET /api/map using Leaflet Canvas.
-// Crop images are lazy-created only inside popups when a marker is clicked.
+// Supports Quick Severity Filter pills + Manual Filter drop-up (severity, authority, road search)
+// synced to URL query parameters, prefers-reduced-motion panning, and safe DOM-only popups.
 
 import { getMap } from "./api.js";
-import { DEFAULT_MAP_CENTER } from "./lib/dom.js";
+import { DEFAULT_MAP_CENTER, renderSkeletonCards } from "./lib/dom.js";
 
 const SEVERITY_COLORS = {
-  minor: "#0f766e",
-  moderate: "#d97706",
-  severe: "#dc2626",
+  severe: "#b91c1c",
+  moderate: "#b45309",
+  minor: "#1d4ed8",
 };
 
-export function initPublicMap() {
+const VALID_SEVERITIES = new Set(["all", "severe", "moderate", "minor"]);
+
+function readInitialFilters() {
+  const params = new URLSearchParams(window.location.search);
+  const severity = params.get("severity");
+  return {
+    severity: VALID_SEVERITIES.has(severity) ? severity : "all",
+    authority: params.get("authority") || "all",
+    query: (params.get("q") || "").trim(),
+  };
+}
+
+function syncFiltersToUrl({ severity, authority, query }) {
+  const url = new URL(window.location.href);
+  if (severity === "all") url.searchParams.delete("severity");
+  else url.searchParams.set("severity", severity);
+
+  if (authority === "all") url.searchParams.delete("authority");
+  else url.searchParams.set("authority", authority);
+
+  if (!query) url.searchParams.delete("q");
+  else url.searchParams.set("q", query);
+
+  window.history.replaceState({}, "", url);
+}
+
+export function initPublicMap({ onSpotsLoaded } = {}) {
   const canvasEl = document.getElementById("public-map-canvas");
   const listEl = document.getElementById("public-map-list");
   const countEl = document.getElementById("map-count");
   const btnRefresh = document.getElementById("btn-refresh-map");
   const filterButtons = document.querySelectorAll("[data-map-filter]");
 
+  const btnManualFilter = document.getElementById("btn-manual-filter");
+  const manualFilterBadge = document.getElementById("manual-filter-badge");
+  const manualFilterMenu = document.getElementById("manual-filter-menu");
+  const btnCloseFilter = document.getElementById("btn-close-filter");
+  const btnApplyFilter = document.getElementById("btn-apply-filter");
+  const btnResetFilters = document.getElementById("btn-reset-filters");
+  const severitySelectEl = document.getElementById("filter-severity-select");
+  const authoritySelectEl = document.getElementById("filter-authority");
+  const searchInputEl = document.getElementById("filter-search");
+
+  const prefersReducedMotion = () =>
+    window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+
+  const initial = readInitialFilters();
   let map = null;
   let markerLayer = null;
   let allSpots = [];
-  let activeFilter = "all";
+  let activeSeverity = initial.severity;
+  let activeAuthority = initial.authority;
+  let searchQuery = initial.query;
   let markerById = new Map();
+  let filterMenuOpen = false;
+
+  function setFilterMenuOpen(open, { restoreFocus = false } = {}) {
+    if (!manualFilterMenu || !btnManualFilter) return;
+    filterMenuOpen = open;
+    manualFilterMenu.hidden = !open;
+    btnManualFilter.setAttribute("aria-expanded", String(open));
+    if (open) {
+      severitySelectEl?.focus();
+    } else if (restoreFocus) {
+      btnManualFilter.focus();
+    }
+  }
+
+  function syncFilterControls() {
+    for (const btn of filterButtons) {
+      const isActive = btn.dataset.mapFilter === activeSeverity;
+      btn.classList.toggle("is-active", isActive);
+      btn.setAttribute("aria-pressed", String(isActive));
+    }
+    if (severitySelectEl) severitySelectEl.value = activeSeverity;
+    if (authoritySelectEl) authoritySelectEl.value = activeAuthority;
+    if (searchInputEl && searchInputEl.value !== searchQuery) {
+      searchInputEl.value = searchQuery;
+    }
+
+    const manualCount = (activeAuthority !== "all" ? 1 : 0) + (searchQuery ? 1 : 0);
+    if (manualFilterBadge) {
+      manualFilterBadge.hidden = manualCount === 0;
+      manualFilterBadge.textContent = String(manualCount);
+    }
+  }
+
+  function populateAuthorityOptions() {
+    if (!authoritySelectEl) return;
+    const names = [...new Set(allSpots.map((s) => s.authority_name).filter(Boolean))].sort();
+    authoritySelectEl.replaceChildren();
+    const allOpt = document.createElement("option");
+    allOpt.value = "all";
+    allOpt.textContent = "All authorities";
+    authoritySelectEl.appendChild(allOpt);
+    for (const name of names) {
+      const opt = document.createElement("option");
+      opt.value = name;
+      opt.textContent = name;
+      authoritySelectEl.appendChild(opt);
+    }
+    if (activeAuthority !== "all" && !names.includes(activeAuthority)) {
+      activeAuthority = "all";
+    }
+    authoritySelectEl.value = activeAuthority;
+  }
 
   function ensureMap() {
     if (map) {
@@ -29,12 +124,15 @@ export function initPublicMap() {
       return true;
     }
     if (typeof window.L === "undefined") {
-      canvasEl.textContent = "Leaflet map library unavailable offline.";
+      canvasEl.textContent = "Map tiles are unavailable offline. Use the road list to inspect confirmed spots.";
       canvasEl.style.padding = "1rem";
       return false;
     }
 
-    map = window.L.map(canvasEl, { preferCanvas: true }).setView(DEFAULT_MAP_CENTER, 11);
+    map = window.L.map(canvasEl, { preferCanvas: true, keyboard: true }).setView(
+      DEFAULT_MAP_CENTER,
+      11,
+    );
     window.L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
       attribution: "&copy; OpenStreetMap contributors",
       maxZoom: 19,
@@ -46,19 +144,28 @@ export function initPublicMap() {
 
   function buildPopupNode(spot) {
     const wrap = document.createElement("div");
-    wrap.style.minWidth = "170px";
+    wrap.style.minWidth = "175px";
 
     const road = document.createElement("strong");
     road.textContent = spot.road_name || "Unnamed road";
-    const meta = document.createElement("div");
-    meta.style.fontSize = "12px";
-    meta.style.marginTop = "2px";
-    meta.textContent = `Severity: ${spot.severity} • ${spot.authority_name || "Unknown authority"}`;
-    wrap.append(road, meta);
+
+    const sev = document.createElement("div");
+    sev.style.fontSize = "12px";
+    sev.style.marginTop = "2px";
+    sev.textContent = `Severity: ${spot.severity}`;
+
+    const auth = document.createElement("div");
+    auth.style.fontSize = "12px";
+    auth.style.color = "#475569";
+    auth.textContent = spot.authority_name || "Unknown authority";
+
+    wrap.append(road, sev, auth);
 
     if (spot.crop) {
       const img = document.createElement("img");
       img.className = "popup-crop";
+      img.width = 180;
+      img.height = 135;
       img.src = spot.crop;
       img.alt = "Cropped pothole preview";
       wrap.appendChild(img);
@@ -66,9 +173,17 @@ export function initPublicMap() {
     return wrap;
   }
 
-  function renderFiltered() {
-    const filtered =
-      activeFilter === "all" ? allSpots : allSpots.filter((s) => s.severity === activeFilter);
+  function applyFilters() {
+    const q = searchQuery.toLowerCase();
+    const filtered = allSpots.filter((spot) => {
+      if (activeSeverity !== "all" && spot.severity !== activeSeverity) return false;
+      if (activeAuthority !== "all" && (spot.authority_name || "") !== activeAuthority) return false;
+      if (q) {
+        const hay = `${spot.road_name || ""} ${spot.authority_name || ""}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
 
     countEl.textContent = `${filtered.length} confirmed spot${filtered.length === 1 ? "" : "s"}`;
     markerById.clear();
@@ -78,13 +193,13 @@ export function initPublicMap() {
       const bounds = [];
 
       for (const spot of filtered) {
-        const color = SEVERITY_COLORS[spot.severity] ?? "#0f172a";
+        const color = SEVERITY_COLORS[spot.severity] ?? "#0f766e";
         const marker = window.L.circleMarker([spot.lat, spot.lon], {
-          radius: spot.severity === "severe" ? 9 : 7,
+          radius: spot.severity === "severe" ? 9 : spot.severity === "moderate" ? 8 : 7,
           color: "#ffffff",
           weight: 2,
           fillColor: color,
-          fillOpacity: 0.9,
+          fillOpacity: 0.92,
         });
         marker.bindPopup(() => buildPopupNode(spot), { maxWidth: 220 });
         marker.addTo(markerLayer);
@@ -93,18 +208,43 @@ export function initPublicMap() {
       }
 
       if (bounds.length > 0 && map) {
-        map.fitBounds(bounds, { padding: [32, 32], maxZoom: 15 });
+        map.fitBounds(bounds, {
+          padding: [32, 32],
+          maxZoom: 15,
+          animate: !prefersReducedMotion(),
+        });
       }
     }
 
     listEl.replaceChildren();
     if (filtered.length === 0) {
       const empty = document.createElement("div");
-      empty.className = "card empty-state";
-      const p = document.createElement("p");
-      p.className = "card-desc";
-      p.textContent = "No confirmed spots match this filter yet.";
-      empty.appendChild(p);
+      empty.className = "empty-state";
+      const title = document.createElement("p");
+      title.className = "empty-title";
+      title.textContent =
+        allSpots.length === 0 ? "No confirmed spots yet" : "No spots match your filter";
+      const desc = document.createElement("p");
+      desc.className = "card-desc";
+      desc.textContent =
+        allSpots.length === 0
+          ? "Report a pothole to add the first verified location on the map."
+          : "Reset or adjust your quick and manual filters to view other confirmed roads.";
+      empty.append(title, desc);
+      if (allSpots.length === 0) {
+        const cta = document.createElement("a");
+        cta.href = "/capture/";
+        cta.className = "btn btn-accent btn-sm";
+        cta.textContent = "Report a Pothole";
+        empty.appendChild(cta);
+      } else {
+        const resetBtn = document.createElement("button");
+        resetBtn.type = "button";
+        resetBtn.className = "btn btn-secondary btn-sm";
+        resetBtn.textContent = "Reset Filters";
+        resetBtn.addEventListener("click", resetAllFilters);
+        empty.appendChild(resetBtn);
+      }
       listEl.appendChild(empty);
       return;
     }
@@ -116,30 +256,39 @@ export function initPublicMap() {
 
       const top = document.createElement("div");
       top.className = "card-inline";
-      const road = document.createElement("strong");
-      road.style.fontSize = "0.9rem";
+
+      const road = document.createElement("span");
+      road.className = "map-list-road";
       road.textContent = spot.road_name || "Unnamed road";
+
       const pill = document.createElement("span");
       const pillTone =
         spot.severity === "severe"
           ? "pill-err"
           : spot.severity === "moderate"
             ? "pill-warn"
-            : "pill-ok";
+            : "pill-info";
       pill.className = `pill ${pillTone}`;
-      pill.textContent = spot.severity;
+      pill.textContent = spot.severity[0].toUpperCase() + spot.severity.slice(1);
       top.append(road, pill);
 
+      const meta = document.createElement("div");
+      meta.className = "map-list-meta";
       const auth = document.createElement("span");
-      auth.className = "helper-text";
-      auth.style.margin = "0";
-      auth.textContent = `${spot.authority_name || "Unknown authority"} • ${spot.lat.toFixed(4)}, ${spot.lon.toFixed(4)}`;
+      auth.className = "map-authority-tag";
+      auth.textContent = spot.authority_name || "Unknown authority";
+      const coords = document.createElement("span");
+      coords.className = "coord-mono";
+      coords.textContent = `${spot.lat.toFixed(4)}, ${spot.lon.toFixed(4)}`;
+      meta.append(auth, coords);
 
-      item.append(top, auth);
+      item.append(top, meta);
       item.addEventListener("click", () => {
         const marker = markerById.get(spot.id);
         if (map && marker) {
-          map.setView([spot.lat, spot.lon], Math.max(map.getZoom(), 15), { animate: true });
+          map.setView([spot.lat, spot.lon], Math.max(map.getZoom(), 15), {
+            animate: !prefersReducedMotion(),
+          });
           marker.openPopup();
         }
       });
@@ -147,30 +296,77 @@ export function initPublicMap() {
     }
   }
 
+  function updateFilters(next) {
+    if (next.severity !== undefined) activeSeverity = next.severity;
+    if (next.authority !== undefined) activeAuthority = next.authority;
+    if (next.query !== undefined) searchQuery = next.query.trim();
+    syncFilterControls();
+    syncFiltersToUrl({ severity: activeSeverity, authority: activeAuthority, query: searchQuery });
+    applyFilters();
+  }
+
+  function resetAllFilters() {
+    updateFilters({ severity: "all", authority: "all", query: "" });
+  }
+
   async function load() {
     ensureMap();
+    syncFilterControls();
     btnRefresh.disabled = true;
+    countEl.textContent = "Loading confirmed spots…";
+    renderSkeletonCards(listEl, 4);
     try {
       allSpots = await getMap();
-      renderFiltered();
+      populateAuthorityOptions();
+      syncFilterControls();
+      onSpotsLoaded?.(allSpots);
+      applyFilters();
     } catch (error) {
       countEl.textContent = `Could not load map: ${error.message}`;
+      listEl.replaceChildren();
     } finally {
       btnRefresh.disabled = false;
     }
   }
 
   for (const btn of filterButtons) {
-    btn.addEventListener("click", () => {
-      activeFilter = btn.dataset.mapFilter;
-      for (const b of filterButtons) {
-        b.classList.toggle("is-active", b.dataset.mapFilter === activeFilter);
-      }
-      renderFiltered();
-    });
+    btn.addEventListener("click", () => updateFilters({ severity: btn.dataset.mapFilter }));
   }
 
+  btnManualFilter?.addEventListener("click", () => setFilterMenuOpen(!filterMenuOpen));
+  btnCloseFilter?.addEventListener("click", () => setFilterMenuOpen(false, { restoreFocus: true }));
+  btnApplyFilter?.addEventListener("click", () => setFilterMenuOpen(false, { restoreFocus: true }));
+  btnResetFilters?.addEventListener("click", resetAllFilters);
+
+  severitySelectEl?.addEventListener("change", () =>
+    updateFilters({ severity: severitySelectEl.value }),
+  );
+  authoritySelectEl?.addEventListener("change", () =>
+    updateFilters({ authority: authoritySelectEl.value }),
+  );
+  searchInputEl?.addEventListener("input", () =>
+    updateFilters({ query: searchInputEl.value }),
+  );
+
+  document.addEventListener("click", (event) => {
+    if (!filterMenuOpen) return;
+    if (
+      !manualFilterMenu.contains(event.target) &&
+      !btnManualFilter.contains(event.target)
+    ) {
+      setFilterMenuOpen(false);
+    }
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && filterMenuOpen) {
+      event.preventDefault();
+      setFilterMenuOpen(false, { restoreFocus: true });
+    }
+  });
+
   btnRefresh.addEventListener("click", load);
+  syncFilterControls();
 
   return {
     load,

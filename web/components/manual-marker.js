@@ -1,4 +1,5 @@
-// Reusable manual pothole marking component: tap or drag to place a normalized [x, y, w, h] box.
+// Reusable manual pothole marking component: pointer tap/drag + full keyboard controls
+// (WCAG 2.5.7 dragging alternative) producing a normalized [x, y, w, h] box.
 
 import { photoUrl } from "../api.js";
 import { clamp } from "../lib/dom.js";
@@ -16,6 +17,7 @@ export function createManualMarker({ onSubmitSpot, onError }) {
   const imgEl = document.getElementById("manual-img");
   const svgEl = document.getElementById("manual-svg");
   const boxHintEl = document.getElementById("manual-box-hint");
+  const btnCenterBox = document.getElementById("btn-center-manual-box");
   const severityGroupEl = document.getElementById("manual-severity-group");
   const btnClearBox = document.getElementById("btn-clear-manual-box");
   const btnSave = document.getElementById("btn-save-manual-spot");
@@ -34,11 +36,21 @@ export function createManualMarker({ onSubmitSpot, onError }) {
     }
   }
 
+  function placeCenteredBox() {
+    box = [
+      Number(((1 - DEFAULT_TAP_W) / 2).toFixed(4)),
+      Number(((1 - DEFAULT_TAP_H) / 2).toFixed(4)),
+      DEFAULT_TAP_W,
+      DEFAULT_TAP_H,
+    ];
+    renderBox();
+  }
+
   function renderBox() {
     svgEl.replaceChildren();
     if (!box) {
       boxHintEl.textContent =
-        "Tap directly on the pothole to place a box, or drag to draw a custom box.";
+        "Tap directly on the pothole, drag to draw a box, or press Place Centered Box.";
       btnSave.disabled = true;
       return;
     }
@@ -53,7 +65,7 @@ export function createManualMarker({ onSubmitSpot, onError }) {
     svgEl.appendChild(rect);
 
     boxHintEl.textContent =
-      "Pothole marked. Tap or drag again to adjust, then click Add Pothole Spot.";
+      "Pothole marked. Tap, drag, or use arrow keys (+ / - to resize), then choose Add Pothole Spot.";
     btnSave.disabled = false;
   }
 
@@ -110,12 +122,56 @@ export function createManualMarker({ onSubmitSpot, onError }) {
     dragStart = null;
   });
 
+  // Keyboard alternative for placing, nudging, and resizing the manual box
+  stageEl.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      if (!box) placeCenteredBox();
+      return;
+    }
+    if (!box) return;
+    const step = event.shiftKey ? 0.08 : 0.03;
+    let [x, y, w, h] = box;
+    let changed = true;
+
+    if (event.key === "ArrowLeft") {
+      x = clamp(x - step, 0, 1 - w);
+    } else if (event.key === "ArrowRight") {
+      x = clamp(x + step, 0, 1 - w);
+    } else if (event.key === "ArrowUp") {
+      y = clamp(y - step, 0, 1 - h);
+    } else if (event.key === "ArrowDown") {
+      y = clamp(y + step, 0, 1 - h);
+    } else if (event.key === "+" || event.key === "=") {
+      w = clamp(w + 0.04, MIN_BOX_SIZE, 1 - x);
+      h = clamp(h + 0.04, MIN_BOX_SIZE, 1 - y);
+    } else if (event.key === "-" || event.key === "_") {
+      w = clamp(w - 0.04, MIN_BOX_SIZE, 1 - x);
+      h = clamp(h - 0.04, MIN_BOX_SIZE, 1 - y);
+    } else {
+      changed = false;
+    }
+
+    if (changed) {
+      event.preventDefault();
+      box = [x, y, w, h];
+      renderBox();
+    }
+  });
+
+  btnCenterBox?.addEventListener("click", () => {
+    placeCenteredBox();
+    stageEl.focus();
+  });
+
   severityGroupEl.addEventListener("click", (event) => {
     const chip = event.target.closest("[data-severity]");
     if (!chip) return;
     severity = chip.dataset.severity;
     for (const btn of severityGroupEl.querySelectorAll("[data-severity]")) {
-      btn.classList.toggle("is-selected", btn.dataset.severity === severity);
+      const selected = btn.dataset.severity === severity;
+      btn.classList.toggle("is-selected", selected);
+      btn.setAttribute("aria-checked", String(selected));
     }
   });
 
@@ -149,7 +205,8 @@ export function createManualMarker({ onSubmitSpot, onError }) {
     const firstId = photos[0].id;
     photoSelectEl.value = firstId;
     await loadPhoto(firstId);
-    panelEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    panelEl.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "nearest" });
   }
 
   function close() {
