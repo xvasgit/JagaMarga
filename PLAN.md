@@ -28,11 +28,11 @@ File ownership is listed in [AGENTS.md](AGENTS.md#ownership).
 - [x] Create the folder structure, with `.gitignore` before the first commit
 
 **Arif**
-- [ ] Check the "Road Damage Indonesia" dataset on Roboflow: license, image count, classes. If unclear, use RDD2022
+- [x] Check the "Road Damage Indonesia" dataset on Roboflow: license, image count, classes. If unclear, use RDD2022
 - [x] Placeholder `detect()`, `group()` and `assess()` (created with the skeleton)
-- [ ] Start training YOLO11n on Google Colab, pothole class only
-- [ ] Send 3 photos to the free Gemini tier and note the quota
-- [ ] **21:00:** show detections on 10 photos of Indonesian roads
+- [x] Start training YOLO11n, pothole class only (on a laptop GPU instead of Google Colab)
+- [x] Send 3 photos to the free Gemini tier and note the quota
+- [x] **21:00:** show detections on 10 photos of Indonesian roads (replaced by the 40 photos in `eval/detection/`)
 
 **Adit**
 - [x] `schemas.py`, following section 6 of the architecture
@@ -64,10 +64,10 @@ File ownership is listed in [AGENTS.md](AGENTS.md#ownership).
 **Goal: the photo flow is complete, from capture to a report ready to send.**
 
 **Arif**
-- [ ] Real `detector.py` with the ONNX model. Note the time per photo on Adit's laptop
-- [ ] Real `severity.py`: JSON answer, reject invalid answers
+- [x] Real `detector.py` with the ONNX model (32 ms per photo on Arif's laptop, not measured on Adit's)
+- [x] Real `severity.py`: JSON answer, reject invalid answers
 - [x] `grouping.py` for photos: one photo is one spot
-- [ ] Prepare test photos that are separate from the training data
+- [x] Prepare test photos that are separate from the training data
 
 **Adit**
 - [x] `pipeline.py`: detection, spots, severity, authority
@@ -102,7 +102,8 @@ File ownership is listed in [AGENTS.md](AGENTS.md#ownership).
 - [ ] Stop somewhere safe. The person holding the phone is not the driver
 
 **Afternoon (11:00-18:00)**
-- [ ] **Arif:** `grouping.py` for recordings; detection results; severity test with 2 raters; tune the threshold on photos that are **not** test photos
+- [x] **Arif:** `grouping.py` for recordings; detection results; severity test (one rater, twice, instead of 2 raters); tune the threshold on photos that are **not** test photos
+- [ ] **Arif:** try `grouping.py` on a real recording, once video mode works
 - [ ] **Adit:** limit the analysis time; fix problems found in the field
 - [ ] **Mike:** video mode with 2 frames per second, 90 seconds at most, screen kept on, gradual upload; public map
 - [ ] **Razqa:** run the 30 authority test points; test recording on the road; save all results in `eval/`

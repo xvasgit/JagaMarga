@@ -21,12 +21,12 @@ This is the project skeleton. The whole photo flow runs, but several parts retur
 | API, database, photo storage, trip tokens | Working |
 | Photo position from the GPS track | Working |
 | Report text and channel choice | Working, but no channel is verified yet |
-| Pothole detection (`ai/detector.py`) | **Placeholder**: always the same box |
-| Grouping (`ai/grouping.py`) | Photo mode works. Video mode is a **placeholder** |
-| Severity (`ai/severity.py`) | **Placeholder**: always "moderate" |
+| Pothole detection (`ai/detector.py`) | Works with our own YOLO11n model. It found the main pothole in 14 of 27 [test photos](eval/detection/README.md); small and distant ones are often missed |
+| Grouping (`ai/grouping.py`) | Works for photos and recordings. **Not tested yet** on a real recording |
+| Severity (`ai/severity.py`) | Works with Gemini Flash-Lite. It chose the same severity as a person for 12 of 27 [test potholes](eval/severity/README.md). The same person, rating them twice, agreed with himself for 13 |
 | Road authority and road name (`authority/road_authority.py`) | **Placeholder**: not based on road data |
 | Web app (`web/`) | API client and a status page only |
-| Accuracy | **Not measured yet** |
+| Accuracy | [Detection](eval/detection/README.md) and [severity](eval/severity/README.md) are measured. The rest is **not measured yet** |
 
 Do not send reports made by this version to any authority.
 
@@ -59,7 +59,7 @@ Then open:
 - <http://127.0.0.1:8000> for the web page
 - <http://127.0.0.1:8000/docs> for the API documentation
 
-No API key is needed yet.
+The app runs without an API key, but then it suggests no severity. To get suggestions, put a [Google AI Studio](https://aistudio.google.com/apikey) key in `.env`.
 
 ### Check that it works
 
@@ -100,8 +100,8 @@ tests/        automated tests
 
 - Only the person who made a trip can open its full photos.
 - The public map shows a small crop around each confirmed pothole, its location and its authority.
-- When severity suggestions are added, only that crop will be sent to the LLM. Google may use content sent through the free Gemini tier to improve its products.
+- Only that crop is sent to the LLM, to suggest a severity. Google may use content sent through the free Gemini tier to improve its products.
 
 ## License
 
-[AGPL-3.0](LICENSE). The planned detector is YOLO11 by Ultralytics, which uses the same license.
+[AGPL-3.0](LICENSE). The detector is YOLO11 by Ultralytics, which uses the same license. It was trained on public photos; [the training notebook](ai/train_yolo11n.ipynb) lists the datasets and their licenses.
