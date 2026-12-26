@@ -4,6 +4,12 @@
 import { createBboxSvg, formatAuthority, formatCoords } from "../lib/dom.js";
 import { createPinPicker } from "./pin-picker.js";
 
+export const UNCONFIRMED_MARK =
+  "The AI did not confirm road damage here. Check the box and photo. You can still report it: the public map then shows the spot, but not its photo.";
+
+// The server never publishes the photo of these spots.
+export const isUnconfirmedMark = (spot) => spot.source === "user" && !spot.severity_ai;
+
 function getStatusBadgeMeta(status, isLocked) {
   if (isLocked) return { label: "Sent (locked)", cls: "pill-info" };
   if (status === "confirmed") return { label: "Confirmed (editable)", cls: "pill-ok" };
@@ -18,6 +24,7 @@ export function createSpotCard({
   isLocked = false,
   registerMap,
   onPatch,
+  onRemove,
   onWarn,
 }) {
   const card = document.createElement("article");
@@ -94,6 +101,14 @@ export function createSpotCard({
   }
 
   body.append(headerRow, ownerBar, dl);
+
+  if (isUnconfirmedMark(spot)) {
+    const warning = document.createElement("p");
+    warning.className = "spot-warning";
+    warning.textContent = UNCONFIRMED_MARK;
+    body.appendChild(warning);
+  }
+
 
   if (isLocked) {
     const lockedNote = document.createElement("p");
@@ -174,7 +189,8 @@ export function createSpotCard({
   sevField.append(sevLabel, sevGroup);
   body.appendChild(sevField);
 
-  // Confirm / Dismiss / Restore actions
+  // Dismissing an AI suggestion keeps the photo, so the user can still mark the right place on it.
+  // Removing a spot deletes it for good.
   const actionRow = document.createElement("div");
   actionRow.className = "action-row";
 
@@ -197,16 +213,25 @@ export function createSpotCard({
     actionRow.appendChild(confirmBtn);
   }
 
-  if (spot.status !== "rejected") {
+  if (spot.status === "pending") {
     const rejectBtn = document.createElement("button");
     rejectBtn.type = "button";
     rejectBtn.className = "btn btn-ghost";
-    rejectBtn.textContent = spot.status === "confirmed" ? "Remove from Report" : "Not a Pothole";
+    rejectBtn.textContent = "Not a Pothole";
     rejectBtn.addEventListener("click", () =>
       onPatch(spot, { status: "rejected" }, `Spot #${index + 1} dismissed.`),
     );
     actionRow.appendChild(rejectBtn);
   } else {
+    const removeBtn = document.createElement("button");
+    removeBtn.type = "button";
+    removeBtn.className = "btn btn-ghost";
+    removeBtn.textContent = "Remove Spot";
+    removeBtn.addEventListener("click", () => onRemove(spot, index));
+    actionRow.appendChild(removeBtn);
+  }
+
+  if (spot.status === "rejected") {
     const restoreBtn = document.createElement("button");
     restoreBtn.type = "button";
     restoreBtn.className = "btn btn-secondary";

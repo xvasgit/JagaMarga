@@ -508,25 +508,6 @@ label {
   border-color: var(--accent);
 }
 
-.rail-dot-badge[hidden],
-.side-rail.is-expanded .rail-dot-badge {
-  display: none;
-}
-
-.rail-inline-badge {
-  display: none;
-  margin-left: auto;
-}
-
-.side-rail.is-expanded .rail-inline-badge:not([hidden]) {
-  display: inline-flex;
-}
-
-.rail-link.is-active .rail-inline-badge {
-  background: #ffffff;
-  color: var(--accent-hover);
-}
-
 .side-rail a:focus-visible,
 .side-rail button:focus-visible {
   outline: 2.5px solid #ffffff;

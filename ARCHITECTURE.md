@@ -13,7 +13,7 @@ This document describes the **target design**. The status table in [README.md](R
 | Input | Take a photo **or record** directly in the web app |
 | Location | Phone GPS at the moment of capture |
 | Recording | Saved as **2 frames per second**, not as a video file |
-| Coverage | **Jakarta, Kota Depok and Kota Bekasi** |
+| Coverage | **Jakarta and Gunung Putri (Kabupaten Bogor)**, plus three single roads and two housing estates, listed below |
 | Severity | AI suggests, the user confirms or changes |
 | Nothing detected | The user marks the pothole, and the flow continues |
 | Questions | The user is asked only what they can see, such as "Is the pothole inside the toll road?" |
@@ -22,7 +22,19 @@ This document describes the **target design**. The status table in [README.md](R
 
 **Why frames instead of video?** Video formats differ between browsers, the files are large, and GPS is stored separately. With frames, photos and recordings follow the same path.
 
-**Why Depok and Bekasi?** In Jakarta there are practically two options: a toll operator or Dinas Bina Marga DKI. In Depok and Bekasi, national, provincial and city roads are mixed. In the official data, Jalan Margonda Raya in Depok has **different managers on different sections**: from Jalan Juanda to Jalan Arif Rahman Hakim (about 1.6 km) it is a national road, but its northern part is not.
+**Why Gunung Putri?** In Jakarta there are practically two options: a toll operator or Dinas Bina Marga DKI. Gunung Putri, a district of Kabupaten Bogor, has toll, national, provincial and regency roads close together, so it shows why the authority is hard to guess. Testing and the demo focus on Jakarta Selatan and Gunung Putri. The same rules apply to all of Jakarta except Kepulauan Seribu.
+
+**Single roads (corridors).** Three roads are also covered outside those areas. Only the road itself is covered, up to 50 m from its line, not the cities it passes through.
+
+| Road | Section in the Bina Marga data | Authority |
+|---|---|---|
+| Jalan Transyogi, also called Alternatif Cibubur | `JLN. TRANS YOGI (DEPOK)`, 9.7 km, from Cibubur to Cileungsi | Kementerian PU (national road) |
+| Lembang-Ciater-Subang | `LEMBANG - BTS. SUBANG` and `SUBANG - BTS. BANDUNG/KAB. SUBANG`, 36 km | West Java (provincial road) |
+| Jalan Raya Rawa Buntu - Jalan Ciater Barat, Tangerang Selatan | None. The line comes from OpenStreetMap, 2.3 km, from Rawa Buntu station to south of Jalan Tekno Widya | City of Tangerang Selatan, `inferred` |
+
+No road list of Tangerang Selatan was found. The city's own agency [widened Jalan Raya Rawa Buntu](https://berita.tangerangselatankota.go.id/berita/pemkot-tangsel-lebarkan-jalan-raya-rawa-buntu-progres-sudah-capai-99-persen), so it is probably a city road.
+
+**Housing estates.** De Latinos (BSD, Tangerang Selatan) and Legenda Wisata (Gunung Putri). Their roads, including Jalan Legenda Wisata Boulevard, belong to the estate manager until the local government takes them over. Whether that already happened is **not known**, so the result is `inferred`.
 
 ## 2. System map
 
@@ -46,7 +58,7 @@ flowchart TD
   class R,T,J,K au
 ```
 
-Green is web, orange is AI, purple is authority and channels. The backend connects them: `pipeline.py` runs steps 1 to 5 and builds the reports, `main.py` exposes the API, and `db.py` stores data in SQLite and photos in a folder. Confirmed spots also appear on the public map.
+Green is web, orange is AI, purple is authority and channels. The backend connects them: `pipeline.py` runs steps 1 to 5 and builds the reports, `main.py` exposes the API, and `db.py` stores data in SQLite and photos in a folder. Confirmed spots also appear on the public map (see 4.3 for marks by hand).
 
 ## 3. User flow
 
@@ -55,12 +67,24 @@ Green is web, orange is AI, purple is authority and channels. The backend connec
 | 1 | Open the app, allow camera and location | The app shows GPS accuracy | Location denied: the user places a pin |
 | 2 | **Take Photo** or **Record Trip** | Photo: 1 image. Recording: 2 frames per second, 90 seconds at most | Screen locks: recording stops, existing frames are used |
 | 3 | Wait for the analysis | Potholes are detected and merged into spots | Nothing found or analysis failed: go to "Mark it yourself" |
-| 4 | Review each spot | **Correct**, **Change severity** or **Not a pothole** | LLM failed: severity is empty and the user chooses |
-| 5 | Mark it yourself (optional) | The user taps the pothole and chooses a severity | - |
-| 6 | Answer a location question (if needed) | "Inside the toll road?" or "On Jalan Ir. H. Juanda?" | "I don't know": labelled `uncertain` |
+| 4 | Review each spot | **Correct**, **Change severity** or **Not a pothole**. **Remove Spot** deletes a confirmed or dismissed spot with its photo and draft report | LLM failed: severity is empty and the user chooses |
+| 5 | Mark it yourself (optional) | The user taps the pothole and chooses a severity. The LLM checks the marked area | The LLM sees no damage or fails: a warning, and the photo is never public |
+| 6 | Answer a location question (if needed) | "Inside the toll road?" or "On Jalan Transyogi?" | "I don't know": labelled `uncertain` |
 | 7 | View the reports | One report per authority | - |
 | 8 | Send | Share to WhatsApp, or copy the text and follow the guide | Sharing not supported: download the photo and open WhatsApp |
 | 9 | Tap **Mark as sent** | Status and ticket number are saved | - |
+
+**Pages.** The backend serves each page as its own HTML file.
+
+| Address | Page | Steps |
+|---|---|---|
+| `/` | Public map of confirmed spots, with filters | - |
+| `/capture/` | Take a photo, upload one or record a trip | 1-3 |
+| `/reports/` | My Reports, with two tabs: **Review** and **Official Reports** | 4-9 |
+| `/roads/` | Public list of confirmed spots, grouped by authority | - |
+| `/about/` | How it works, what is covered, test results and team | - |
+
+The map and the list show what reporters confirmed. **Nobody checked these spots on site**, so the pages do not call them verified. The covered areas and channels are also written in the text of these pages: change them there too.
 
 **Safety:** the user starts recording before driving, with the phone in a holder. Nothing needs to be touched while driving. Review happens after stopping.
 
@@ -99,35 +123,40 @@ One LLM call per spot, not per photo. Only the **crop around the pothole** is se
 - This is our own definition, **not an official standard**. The report calls it an estimate confirmed by the reporter.
 - Code rejects any other value, and any description containing digits. A template sentence replaces it.
 - The answers of the AI and the user are stored separately (`severity_ai`, `severity_final`).
+- Potholes marked by hand are assessed too. Without an answer from the LLM (no damage seen, unclear photo or an error), the user is warned. The spot can still be reported. The public map shows it only after its report is marked as sent, and **without the photo**, because a photo without damage can show anything, such as a room.
 
 ### 4.4 Deciding the authority
 
 ```mermaid
 flowchart TD
-  P["GPS point"] --> W{"In Jakarta, Depok<br/>or Bekasi?"}
+  P["GPS point"] --> W{"In Jakarta, Gunung Putri,<br/>a corridor or an estate?"}
   W -->|no| X["Not supported<br/>refer to SP4N-LAPOR"]
   W -->|yes| T{"≤ 30 m from<br/>a toll road?"}
   T -->|yes| Q1{{"Ask: inside the toll road?"}}
   Q1 -->|yes| TOL["Operator of that toll road"]
-  Q1 -->|no| D
-  T -->|no| D{"In DKI Jakarta?"}
-  D -->|yes| DKI["Dinas Bina Marga DKI Jakarta"]
-  D -->|no| N{"≤ 20 m from a national<br/>or provincial road?"}
+  Q1 -->|no| N
+  T -->|no| N{"≤ 35 m from a national,<br/>provincial or listed city road?<br/>(50 m in a corridor)"}
   N -->|yes| Q2{{"Ask: on this road?"}}
-  Q2 -->|yes| NP["Kementerian PU or<br/>Dinas PU Provinsi Jawa Barat"]
-  Q2 -->|no| K
-  N -->|no| K["Public works office<br/>of the city"]
+  Q2 -->|yes| NP["Kementerian PU or<br/>Dinas Bina Marga Jawa Barat<br/>or city of Tangerang Selatan"]
+  Q2 -->|no| D
+  N -->|no| D{"Which area?"}
+  D -->|Jakarta| DKI["Dinas Bina Marga DKI Jakarta"]
+  D -->|Gunung Putri| K["Dinas PUPR<br/>Kabupaten Bogor"]
+  D -->|corridor| X
+  D -->|housing estate| ES["Estate manager"]
 ```
 
-- If GPS accuracy is worse than 30 m or 20 m, that accuracy becomes the distance limit.
+- If GPS accuracy is worse than 30 m or 35 m, that accuracy becomes the distance limit, up to 50 m.
+- The limit for main roads was 20 m. A pin placed by hand for Jalan Transyogi was 26 m from the line in the data and went to the wrong authority without a question.
 - Users are **never asked who manages the road**, only what they can see.
-- Road names in questions come from OpenStreetMap (Nominatim), because official names are sometimes section codes.
+- Road names in questions come from OpenStreetMap (Nominatim), because official names are sometimes section codes. The question names the main road itself, not the road nearest to the pin. If the name is unknown, it says "the main road next to this pin".
+- After a "yes", the report names the toll or main road. A road the user ruled out is not named.
 - "I don't know" about the toll road counts as **not on the toll road**. For "on this road?", the nearest road's manager is used. Both are labelled `uncertain`.
 
 | `certainty` | Meaning | Display |
 |---|---|---|
 | `matched` | Matches official data or rules | "Managed by: ..." |
-| `inferred` | Not a toll, national or provincial road, so probably a city road | "Probably: ..." |
+| `inferred` | Not in official road data, but probable: a regency road, the listed city road or an estate road | "Probably: ..." |
 | `uncertain` | The user answered "I don't know", GPS accuracy is worse than 50 m, or the area is not supported | "To be checked by the authority" |
 
 When spots in one report differ, the report uses the least certain value.
@@ -137,32 +166,39 @@ When spots in one report differ, the report uses the least certain value.
 | Finding | Evidence |
 |---|---|
 | Toll, national and provincial road data can be downloaded | [Bina Marga map server](https://gisportal.binamarga.pu.go.id/arcgis/rest/services): `Tol/Jalan_Tol_Operasi`, `Jalan/Road_Network_National`, `Jalan/Jalan_Daerah` |
-| DKI Jakarta has no national roads other than toll roads. The map data has only about 0.2 km of fragments at the border | [2025 national road condition book](https://data.pu.go.id/sites/default/files/Buku%20Kondisi%20Jalan%20Nasional%202025%20S-1.pdf) does not list DKI Jakarta |
+| DKI Jakarta has no national roads other than toll roads. The map data has only about 0.2 km of fragments at the border, such as the first 140 m of Jalan Transyogi, where the app asks | [2025 national road condition book](https://data.pu.go.id/sites/default/files/Buku%20Kondisi%20Jalan%20Nasional%202025%20S-1.pdf) does not list DKI Jakarta |
 | Other roads in DKI Jakarta are provincial roads | Same book, road classification table |
-| Official lines match OSM roads | 18 random points in Depok and Bekasi all fell on main roads; some names differed |
-| Data for the three areas can be reduced to about 430 KB | 2,000 points were processed in 0.2 seconds |
+| Data for all covered areas and roads takes about 400 KB | Output of `scripts/fetch_roads.py`, 26 December 2026 |
 
 **Limits of the data**
-- There is no **city** road data for Depok and Bekasi. Results there come from elimination, so private and housing estate roads can be wrong.
-- Tangerang and Tangerang Selatan are excluded, because the server has no provincial road data for Banten.
+- There is no **regency** road data for Gunung Putri. Those results come from elimination, so private and housing estate roads can be wrong.
+- The Bina Marga server lists Gunung Putri without a shape, so its boundary comes from OpenStreetMap.
 - National data follows a 2022 decree. Road status can change.
 - The license of the map data is not stated. The repo stores the **download script** and names the source, not the data.
 
 ### 4.5 Reports and channels
-Code picks the channel from `channels.json`: the authority's first channel with `verified: true`, otherwise SP4N-LAPOR. The report is a template, and the AI contributes only the description.
+The report is a template, and the AI contributes only the description. Below it, the **Report via…** menu lists the channels from `channels.json`: first the authority's channels with `verified: true`, then SP4N-LAPOR, which reaches every government office. Housing estates get the estate office instead.
 
-| Authority | Main channel | Method | Contact status |
-|---|---|---|---|
-| Dinas Bina Marga DKI Jakarta | WhatsApp or phone 021-3844444 | Share text and photo | [City news, Jan 2026](https://www.beritajakarta.id/en/read/61700/reporting-potholes-just-got-easier-with-jakartas-new-hotline); **needs a call** |
-| Dinas Bina Marga DKI Jakarta (backup) | JAKI | Copy text, follow guide | Guide not written yet |
-| Kementerian PU | [SP4N-LAPOR](https://www.lapor.go.id) | Copy text, follow guide | Official website |
-| Dinas PU Provinsi Jawa Barat | [Teman Jabar](https://temanjabar.jabarprov.go.id) or SP4N-LAPOR | Copy text, follow guide | Not checked |
-| Dinas PU Kota Depok and Bekasi | SP4N-LAPOR | Copy text, follow guide | No direct contact found |
-| Toll operators | Operator call center | Show the number | Not checked |
+| Authority | Channels, best one first |
+|---|---|
+| Dinas Bina Marga DKI Jakarta | [WhatsApp 021-3844444](https://binamarga.jakarta.go.id/berita/view/warga-jakarta-kini-bisa-laporkan-masalah-jalan-dan-trotoar-dengan-lebi), [WhatsApp Pemprov DKI](https://crm.jakarta.go.id/kanal-pengaduan), JAKI, SP4N-LAPOR |
+| Kementerian PU | [WhatsApp 0815-1000-0158](https://pu.go.id), SP4N-LAPOR |
+| Dinas Bina Marga dan Penataan Ruang Provinsi Jawa Barat | [Teman Jabar](https://temanjabar.jabarprov.go.id), SP4N-LAPOR |
+| Kabupaten Bogor, Tangerang Selatan, toll operators | SP4N-LAPOR. No contact of their own found yet |
+| Housing estates | Estate management office. No contact found yet |
 
-- The **Share** button (Web Share) can include photos and text, but the user chooses the contact.
-- A `wa.me` link opens a chat with text, but without photos.
-- **The system never sends anything by itself.** There are no bots for JAKI or LAPOR.
+`verified` means that the contact was seen at its official source. **No report was sent to test it.**
+
+| Kind of channel | What the menu does |
+|---|---|
+| WhatsApp | A `wa.me` link opens the chat with the report text filled in. The user attaches the photo |
+| SP4N-LAPOR, Teman Jabar | Shows the fields of their form in the same order, each with a Copy button, and opens the site |
+| JAKI | Opens the site and copies the text. JAKI needs a new photo |
+| Another app | The phone's share sheet, with text and photo. The user picks the contact |
+
+- SP4N-LAPOR **cannot be filled in by a link** and has no public API that we found. We checked the code of its form on 26 December 2026. Its lists of places, offices and categories are searched by the user, so the menu gives the words to search for.
+- The village name comes from OpenStreetMap and can be wrong, for example "BSD City" in De Latinos.
+- **The system never sends anything by itself.** There are no bots.
 
 Example report. It is in Indonesian because Indonesian officials read it:
 
@@ -255,18 +291,20 @@ This lets four people work at the same time. **Announce every change in the team
 | `GET /api/trips/{id}` | - | `status`, `photos`, `spots` |
 | `POST /api/trips/{id}/spots` | `photo_id`, `box`, `severity_final` | New spot with `source: "user"`, already confirmed |
 | `PATCH /api/spots/{id}` | Any of `status`, `severity_final`, `lat` + `lon`, `answer` | Updated spot |
+| `DELETE /api/spots/{id}` | - | `trip_deleted` |
 | `POST /api/trips/{id}/reports` | - | List of reports, one per authority |
 | `PATCH /api/reports/{id}` | Any of `status`, `ticket` | Updated report |
 | `GET /api/photos/{id}` | - | Full photo |
-| `GET /api/map` | - | Confirmed spots with crops (public) |
+| `GET /api/map` | - | Confirmed spots (public). If the LLM did not see the damage in a mark by hand: only after the report is sent, with `ai_confirmed: false` and no crop |
 
 Every address except `POST /api/trips` and `GET /api/map` needs the `X-Trip-Token` header. The web app therefore loads photos with `fetch()`, not with `<img src>`. `web/api.js` does this already.
 
 **Behavior**
-- `track` is a list of `{ "t": epoch ms, "lat", "lon", "accuracy_m" }`. Send `[]` if there is no GPS.
+- `track` is a list of `{ "t": epoch ms, "lat", "lon", "accuracy_m" }`. Send `[]` if there is no GPS. On a retry, `[]` keeps the first track.
 - Photos can be added only before `analyze`. A `failed` analysis can be started again.
 - Confirming a spot without `severity_final` accepts the AI's suggestion. If there is none, the API answers `409`.
 - Moving the pin sets `accuracy_m` to 0, clears earlier answers and decides the authority again. A pin and an `answer` cannot be sent together.
+- Deleting a spot also deletes its crop, the trip's draft reports, and its photo if no other spot needs it. If no photo is left, the whole trip is deleted. Spots in a sent report cannot be deleted.
 - Reports include only confirmed spots. If one has no location or an open question, the API answers `409`.
 - Changing or adding a spot deletes the trip's draft reports, so request them again. Spots in a sent report cannot be changed.
 
@@ -286,10 +324,10 @@ Every address except `POST /api/trips` and `GET /api/map` needs the `X-Trip-Toke
   "photo_id": "p_42",
   "source": "ai",
   "boxes": [{ "box": [0.41, 0.62, 0.18, 0.09], "confidence": 0.82 }],
-  "lat": -6.37935,
-  "lon": 106.84923,
+  "lat": -6.37548,
+  "lon": 106.90900,
   "accuracy_m": 9,
-  "road_name": "Jalan Ir. H. Juanda",
+  "road_name": "Jalan Transyogi",
   "severity_ai": "moderate",
   "severity_final": null,
   "description": "Lubang terlihat di jalur kiri dan permukaannya terkelupas.",
@@ -306,20 +344,23 @@ Every address except `POST /api/trips` and `GET /api/map` needs the `X-Trip-Toke
 ```
 
 - `box` is `[x, y, width, height]`, from 0 to 1, measured from the top left of the image.
-- If `source` is `user`, then `severity_ai` and `confidence` are `null`.
+- If `source` is `user`, then `confidence` is `null`. `severity_ai` is `null` when the LLM did not confirm damage.
 - `authority` is `null` until the spot has a location.
 - If a question is needed, `question` is `{ "type": "on_toll", "text": "Is the pothole inside the toll road?" }`, and `id`, `name`, `level` and `certainty` are `null`. The other type is `on_road`.
 - `answer` is `yes`, `no` or `unknown`.
-- `level` is `toll`, `national`, `provincial`, `city`, or `null` for unsupported areas.
+- A report has `channels`, best one first. Each has `id`, `name`, `type` (`whatsapp`, `website`, `app` or `office`), `url`, `guide` and `fields`. A field has a `label`, a `value` to copy and a `note`. `channel_id` and `guide` of the report repeat the first channel.
+- `level` is `toll`, `national`, `provincial`, `city`, `regency`, `estate`, or `null` for unsupported areas.
 
 | `authority.id` | Authority |
 |---|---|
 | `dki_bina_marga` | Dinas Bina Marga DKI Jakarta |
 | `national_pu` | Kementerian PU |
-| `west_java_pu` | Dinas PU Provinsi Jawa Barat |
-| `depok_pu`, `bekasi_pu` | Public works offices of Depok and Bekasi |
-| `toll_<operator>` | Toll road operator. The placeholder uses `toll_demo` |
-| `unsupported` | Outside the covered area |
+| `west_java_pu` | Dinas Bina Marga dan Penataan Ruang Provinsi Jawa Barat |
+| `bogor_pu` | Dinas PUPR Kabupaten Bogor |
+| `south_tangerang_pu` | Dinas Sumber Daya Air, Bina Marga dan Bina Konstruksi Kota Tangerang Selatan |
+| `estate_<name>` | Housing estate manager: `estate_de_latinos` or `estate_legenda_wisata` |
+| `toll_<operator>` | Toll road operator, such as `toll_jasa_marga` or `toll_hutama_karya` |
+| `unsupported` | Outside the covered areas and roads |
 
 ### 6.3 Functions between parts
 
@@ -341,26 +382,30 @@ def assess(crop_path: str) -> dict:
 def decide(lat: float, lon: float, accuracy_m: float, answers: dict) -> dict:
     """The "authority" object of 6.2. answers: {"on_toll": "yes" | "no" | "unknown", ...}"""
 
-def road_name(lat: float, lon: float) -> str | None:
+def road_name(lat: float, lon: float, answers: dict | None = None) -> str | None:
     """Name shown to the user and used in the report"""
 
 # authority/report_text.py
 def build_report(authority: dict, spots: list[dict]) -> dict:
     """{"channel_id": str, "text": str, "guide": list[str]}"""
+
+def build_menu(authority_id: str, text: str, spots: list[dict]) -> list[dict]:
+    """The "channels" of a report."""
 ```
 
 ## 7. Repository
 
-One folder, one owner, so Git conflicts are rare. The exception is `authority/`: Adit owns the code and Razqa owns `channels.json`. Files marked `*` do not exist yet.
+One folder, one owner, so Git conflicts are rare. The exception is `authority/`: Adit owns the code and Razqa owns `channels.json`.
 
 ```text
 backend/      main.py, db.py, schemas.py, pipeline.py
 ai/           detector.py, grouping.py, severity.py, models/best.onnx
-authority/    road_authority.py, report_text.py, channels.json, data/
-web/          index.html, api.js, capture.js*, review.js*, report.js*, map.js*, sample/
-scripts/      smoke_test.py, fetch_roads.py*
+authority/    road_authority.py, road_names.py, report_text.py, channels.json, data/
+web/          index.html, home.js, api.js, capture.js, review.js, report.js, map.js, roads.js,
+              capture/, reports/, roads/, about/, components/, lib/, styles/, sample/
+scripts/      fetch_roads.py, smoke_test.py
 eval/         detection/, severity/, authority/, field/
-tests/        test_api.py
+tests/        conftest.py, test_api.py, test_road_authority.py
 ```
 
 ## 8. Technology
@@ -373,7 +418,7 @@ tests/        test_api.py
 | Training data | Road Damage Indonesia, Pothole and Potholes | MIT, ODbL 1.0 and CC BY 4.0. Links are in [the training notebook](ai/train_yolo11n.ipynb) |
 | Test data | 40 phone photos from [IROSCD](https://data.mendeley.com/datasets/ftcrvjz92c/1) | CC BY 4.0. Details are in [eval/detection](eval/detection/README.md) |
 | Image LLM | Gemini Flash-Lite, free tier | Two models, each with 15 requests per minute and 500 per day (seen on 23 December 2026). All calls go through `severity.py`, so it is easy to replace |
-| Road authority | Shapely and Bina Marga data | Tried in a prototype |
+| Road authority | Shapely and Bina Marga data | Downloaded with `scripts/fetch_roads.py` |
 | Road names | Nominatim | [At most 1 request per second](https://operations.osmfoundation.org/policies/nominatim/); results must be cached |
 | HTTPS for testing | [Cloudflare Quick Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/do-more-with-tunnels/trycloudflare/) | No account; the address changes on every start |
 

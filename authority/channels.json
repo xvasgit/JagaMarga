@@ -1,11 +1,27 @@
 {
   "fallback": "sp4n_lapor",
+  "estate_fallback": "estate_office",
   "authorities": {
-    "dki_bina_marga": ["dki_hotline", "jaki"],
-    "national_pu": ["sp4n_lapor"],
-    "west_java_pu": ["teman_jabar"],
-    "depok_pu": ["sp4n_lapor"],
-    "bekasi_pu": ["sp4n_lapor"]
+    "dki_bina_marga": [
+      "dki_hotline",
+      "dki_whatsapp",
+      "jaki"
+    ],
+    "national_pu": [
+      "pu_whatsapp",
+      "sp4n_lapor"
+    ],
+    "west_java_pu": [
+      "teman_jabar",
+      "sp4n_lapor"
+    ]
+  },
+  "lapor_institutions": {
+    "national_pu": "Kementerian Pekerjaan Umum",
+    "bogor_pu": "Pemerintah Kabupaten Bogor",
+    "south_tangerang_pu": "Pemerintah Kota Tangerang Selatan",
+    "west_java_pu": "Jawa Barat",
+    "dki_bina_marga": "DKI Jakarta"
   },
   "channels": {
     "sp4n_lapor": {
@@ -13,38 +29,103 @@
       "type": "website",
       "contact": "https://www.lapor.go.id",
       "guide": [
-        "Copy the report text and save the photo.",
-        "Open www.lapor.go.id and start a new report.",
-        "Paste the text, attach the photo and submit.",
-        "Come back here and enter your ticket number."
+        "Save the photo. LAPOR accepts up to 2 MB in total.",
+        "Open LAPOR and log in first, because you need an account to send. Then choose Pengaduan.",
+        "Copy the fields below into the form. For Lokasi, Instansi and Kategori, search and choose from the list.",
+        "Upload the photo. Choose Anonim to hide your name or Rahasia to hide the report from the public.",
+        "Send it, then come back here and enter your ticket number."
       ],
-      "source": "https://www.lapor.go.id",
-      "checked_on": null,
-      "verified": false
+      "source": "https://lapor.go.id",
+      "checked_on": "2026-12-24",
+      "verified": true
     },
     "dki_hotline": {
-      "name": "Dinas Bina Marga DKI Jakarta hotline",
-      "type": "phone",
+      "name": "Dinas Bina Marga DKI Jakarta WhatsApp",
+      "type": "whatsapp",
       "contact": "021-3844444",
-      "guide": [],
-      "source": "https://www.beritajakarta.id/en/read/61700/reporting-potholes-just-got-easier-with-jakartas-new-hotline",
-      "checked_on": null,
-      "verified": false
+      "guide": [
+        "Save the photo.",
+        "Open the chat. The report text is already filled in. If it is not, copy and paste it.",
+        "Attach the photo and send it.",
+        "If WhatsApp does not work, call 021-3844444 and read the report.",
+        "Come back here and mark the report as sent. If you get a report number, enter it."
+      ],
+      "source": "https://binamarga.jakarta.go.id/berita/view/warga-jakarta-kini-bisa-laporkan-masalah-jalan-dan-trotoar-dengan-lebi",
+      "checked_on": "2026-12-26",
+      "verified": true
+    },
+    "dki_whatsapp": {
+      "name": "Pemprov DKI Jakarta WhatsApp",
+      "type": "whatsapp",
+      "contact": "0811-1272-206",
+      "guide": [
+        "Save the photo.",
+        "Open the chat. The report text is already filled in. If it is not, copy and paste it.",
+        "Add the address and a nearby landmark, attach the photo and send it.",
+        "Come back here and enter your report number. You can track it at crm.jakarta.go.id."
+      ],
+      "source": "https://crm.jakarta.go.id/kanal-pengaduan",
+      "checked_on": "2026-12-26",
+      "verified": true
     },
     "jaki": {
       "name": "JAKI",
       "type": "app",
-      "contact": null,
-      "guide": [],
-      "source": null,
-      "checked_on": null,
-      "verified": false
+      "contact": "https://jaki.jakarta.go.id",
+      "guide": [
+        "Copy the report text.",
+        "Open the JAKI app and tap the camera icon at the bottom center.",
+        "Choose whether the report is private or public.",
+        "Take a new photo at the location, only if it is safe to stop.",
+        "Choose the category that fits road damage.",
+        "Paste the text, add a nearby landmark, then confirm.",
+        "Come back here and enter your report number."
+      ],
+      "source": "https://jaki.jakarta.go.id/id/help/lapor/cara-membuat-laporan-2/",
+      "checked_on": "2026-12-24",
+      "verified": true
+    },
+    "pu_whatsapp": {
+      "name": "Kementerian PU WhatsApp",
+      "type": "whatsapp",
+      "contact": "0815-1000-0158",
+      "guide": [
+        "Save the photo.",
+        "Open the chat. The report text is already filled in. If it is not, copy and paste it.",
+        "Attach the photo and send it.",
+        "Come back here and mark the report as sent. If you get a report number, enter it."
+      ],
+      "source": "https://pu.go.id",
+      "checked_on": "2026-12-26",
+      "verified": true
     },
     "teman_jabar": {
       "name": "Teman Jabar",
       "type": "website",
-      "contact": "https://temanjabar.jabarprov.go.id",
-      "guide": [],
+      "contact": "https://temanjabar.jabarprov.go.id/#public-report-section",
+      "guide": [
+        "Save the photo.",
+        "Open Teman Jabar and log in with Google, or create an account.",
+        "In Form Laporan, fill in your name, email, phone number and KTP number.",
+        "On the map, place the pin on the damaged road by hand. Green lines are provincial roads.",
+        "Copy the fields below into the form, and choose the damage in Jenis Laporan.",
+        "Add the photo in Foto Kerusakan, then press Kirim Laporan.",
+        "Your report should appear in Riwayat Laporan. Come back here and mark it as sent."
+      ],
+      "source": "https://temanjabar.jabarprov.go.id/#public-report-section",
+      "checked_on": "2026-12-26",
+      "verified": true
+    },
+    "estate_office": {
+      "name": "Estate management office",
+      "type": "office",
+      "contact": null,
+      "guide": [
+        "Copy the report text and save the photo.",
+        "Send them to the estate management office. The security post at the gate can tell you how to reach it.",
+        "If they say the road now belongs to the local government, report it at www.lapor.go.id instead.",
+        "Come back here and mark the report as sent."
+      ],
       "source": null,
       "checked_on": null,
       "verified": false

@@ -12,7 +12,7 @@ TripStatus = Literal["uploading", "analyzing", "ready", "failed"]
 Severity = Literal["minor", "moderate", "severe"]
 SpotStatus = Literal["pending", "confirmed", "rejected"]
 Certainty = Literal["matched", "inferred", "uncertain"]
-Level = Literal["toll", "national", "provincial", "city"]
+Level = Literal["toll", "national", "provincial", "city", "regency", "estate"]
 Answer = Literal["yes", "no", "unknown"]
 
 Unit = Annotated[float, Field(ge=0, le=1)]
@@ -139,12 +139,33 @@ class Spot(BaseModel):
     authority: Authority | None = Field(description="Null until the spot has a location")
 
 
+class SpotDeleted(BaseModel):
+    trip_deleted: bool = Field(description="True if no photo was left, so the trip is gone too")
+
+
 class Trip(BaseModel):
     id: str
     mode: Mode
     status: TripStatus
     photos: list[Photo]
     spots: list[Spot]
+
+
+class FormField(BaseModel):
+    """One field of the form on the channel's website, ready to copy."""
+
+    label: str
+    value: str
+    note: str | None
+
+
+class Channel(BaseModel):
+    id: str
+    name: str
+    type: Literal["whatsapp", "website", "app", "office"]
+    url: str | None = Field(description="For WhatsApp, the chat with the report text filled in")
+    guide: list[str]
+    fields: list[FormField]
 
 
 class Report(BaseModel):
@@ -154,6 +175,7 @@ class Report(BaseModel):
     channel_id: str
     text: str
     guide: list[str]
+    channels: list[Channel] = Field(description="Best one first")
     status: Literal["draft", "sent"]
     ticket: str | None
     spot_ids: list[str]
@@ -166,4 +188,7 @@ class MapSpot(BaseModel):
     road_name: str | None
     severity: Severity
     authority_name: str | None
-    crop: str | None = Field(description="Small JPEG of the pothole area, as a data URL")
+    ai_confirmed: bool = Field(description="False if only the reporter saw the damage")
+    crop: str | None = Field(
+        description="Small JPEG of the pothole area, as a data URL. Null if not ai_confirmed"
+    )

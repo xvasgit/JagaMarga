@@ -1,20 +1,15 @@
 // Report panel inside the unified My Reports workspace: builds one Indonesian report per
-// road authority, shares text + photo via Web Share API (with Copy/Download fallback),
-// opens verified official portal links, and marks reports as sent (locking their spots).
+// road authority, shows the "Report via…" menu, and marks reports as sent (locking their spots).
 
 import { createReports, patchReport, photoUrl } from "./api.js";
+import { createChannelMenu } from "./components/channel-menu.js";
 import { setStatusStrip } from "./lib/dom.js";
 import { loadCachedReports, saveCachedReports } from "./lib/storage.js";
 
 const CERTAINTY_LABELS = {
   matched: "Matched official data",
-  inferred: "Inferred (city road)",
+  inferred: "Probable, not in official road data",
   uncertain: "To be checked by the authority",
-};
-
-const OFFICIAL_CHANNEL_PORTALS = {
-  sp4n_lapor: { label: "Open SP4N-LAPOR", url: "https://www.lapor.go.id" },
-  teman_jabar: { label: "Open Teman Jabar", url: "https://temanjabar.jabarprov.go.id" },
 };
 
 export function initReport({ onReportsChanged, onStartNewTrip }) {
@@ -30,14 +25,14 @@ export function initReport({ onReportsChanged, onStartNewTrip }) {
 
   const setFeedback = (msg, tone = "neutral") => setStatusStrip(feedbackEl, msg, tone);
 
+  function photoIds(report) {
+    const spotMap = new Map((currentTrip?.spots ?? []).map((s) => [s.id, s]));
+    return [...new Set(report.spot_ids.map((id) => spotMap.get(id)?.photo_id).filter(Boolean))];
+  }
+
   async function fetchReportPhotoBlobs(report) {
-    if (!currentTrip) return [];
-    const spotMap = new Map(currentTrip.spots.map((s) => [s.id, s]));
-    const uniquePhotoIds = [
-      ...new Set(report.spot_ids.map((id) => spotMap.get(id)?.photo_id).filter(Boolean)),
-    ];
     const files = [];
-    for (const [idx, pid] of uniquePhotoIds.entries()) {
+    for (const [idx, pid] of photoIds(report).entries()) {
       const url = await photoUrl(pid);
       try {
         const blob = await (await fetch(url)).blob();
@@ -147,7 +142,7 @@ export function initReport({ onReportsChanged, onStartNewTrip }) {
       sub.className = "card-desc";
       const certLabel = CERTAINTY_LABELS[report.authority.certainty] ?? report.authority.certainty;
       const spotCount = report.spot_ids.length;
-      sub.textContent = `${spotCount} spot${spotCount === 1 ? "" : "s"}, channel ${report.channel_id} (${certLabel})`;
+      sub.textContent = `${spotCount} spot${spotCount === 1 ? "" : "s"} (${certLabel})`;
       titleWrap.append(title, sub);
 
       const statusBadge = document.createElement("span");
@@ -167,57 +162,14 @@ export function initReport({ onReportsChanged, onStartNewTrip }) {
       textBlock.className = "report-text";
       textBlock.textContent = report.text;
 
-      const actions = document.createElement("div");
-      actions.className = "action-row";
+      const menu = createChannelMenu({
+        report,
+        photoCount: photoIds(report).length,
+        onSavePhotos: () => downloadReportPhotos(report),
+        onShare: () => shareReport(report),
+      });
 
-      const btnShare = document.createElement("button");
-      btnShare.type = "button";
-      btnShare.className = "btn btn-accent";
-      btnShare.textContent = "Share (Text + Photo)";
-      btnShare.addEventListener("click", () => shareReport(report));
-
-      const btnCopy = document.createElement("button");
-      btnCopy.type = "button";
-      btnCopy.className = "btn btn-secondary";
-      btnCopy.textContent = "Copy Text";
-      btnCopy.addEventListener("click", () => copyReportText(report.text));
-
-      const btnDownload = document.createElement("button");
-      btnDownload.type = "button";
-      btnDownload.className = "btn btn-ghost";
-      btnDownload.textContent = "Download Photo";
-      btnDownload.addEventListener("click", () => downloadReportPhotos(report));
-
-      actions.append(btnShare, btnCopy, btnDownload);
-
-      const portal = OFFICIAL_CHANNEL_PORTALS[report.channel_id];
-      if (portal) {
-        const portalLink = document.createElement("a");
-        portalLink.className = "btn btn-ghost";
-        portalLink.href = portal.url;
-        portalLink.target = "_blank";
-        portalLink.rel = "noopener noreferrer";
-        portalLink.textContent = portal.label;
-        actions.appendChild(portalLink);
-      }
-
-      cardBody.append(textBlock, actions);
-
-      if (report.guide && report.guide.length > 0) {
-        const guideWrap = document.createElement("div");
-        const guideTitle = document.createElement("span");
-        guideTitle.className = "field-label";
-        guideTitle.textContent = "How to submit through this channel";
-        const ol = document.createElement("ol");
-        ol.className = "guide-list";
-        for (const step of report.guide) {
-          const li = document.createElement("li");
-          li.textContent = step;
-          ol.appendChild(li);
-        }
-        guideWrap.append(guideTitle, ol);
-        cardBody.appendChild(guideWrap);
-      }
+      cardBody.append(textBlock, menu);
 
       const sentForm = document.createElement("form");
       sentForm.className = "sent-form";

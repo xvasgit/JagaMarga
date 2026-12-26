@@ -1,12 +1,15 @@
 // Shared DOM, formatting, and SVG helpers used across views and components.
 
-export const DEFAULT_MAP_CENTER = [-6.28, 106.83]; // Jakarta / Depok / Bekasi overview
+export const DEFAULT_MAP_CENTER = [-6.28, 106.83]; // Jakarta Selatan
 
 export const CERTAINTY_PREFIX = {
   matched: "Managed by",
   inferred: "Probably",
   uncertain: "To be checked by the authority",
 };
+
+// Public pages: a reported spot whose photo the server keeps private.
+export const NOT_CONFIRMED_BY_AI = "Reported, but not confirmed by the AI. Photo not shown.";
 
 export function clamp(value, min, max) {
   return Math.min(max, Math.max(min, value));

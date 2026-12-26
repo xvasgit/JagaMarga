@@ -3,7 +3,11 @@
 import { currentTrip, getTrip } from "../api.js";
 import { mountShell } from "../components/shell.js";
 import { renderSkeletonCards } from "../lib/dom.js";
-import { clearCachedDraftReports, clearSavedTripSession } from "../lib/storage.js";
+import {
+  clearCachedDraftReports,
+  clearCachedReports,
+  clearSavedTripSession,
+} from "../lib/storage.js";
 import { initReport } from "../report.js";
 import { initReview } from "../review.js";
 
@@ -83,6 +87,17 @@ const reportController = initReport({
 
 const reviewController = initReview({
   onOpenReportsTab: () => setTab("reports"),
+  onTripDeleted: async (trip) => {
+    clearCachedReports(trip.id);
+    clearSavedTripSession();
+    activeTrip = null;
+    await reviewController.render(null);
+    await reportController.syncReports(null);
+    reviewEmptyEl.querySelector(".empty-title").textContent =
+      "Deleted: the spot, its photo and its report";
+    shell.updateTripBadges(0);
+    shell.refreshApiHealth();
+  },
   onTripUpdated: async (trip, { invalidatedDrafts } = {}) => {
     activeTrip = trip;
     tabCountReview.textContent = String(trip.spots.length);

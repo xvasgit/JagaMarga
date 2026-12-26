@@ -28,7 +28,7 @@
             <div class="flow-bar">
               <span class="scope-chip is-private">
                 <span class="scope-chip-dot" aria-hidden="true"></span>
-                <span>Public Verified Directory — Confirmed Road Reports</span>
+                <span>Public Directory — Confirmed by Reporters</span>
               </span>
               <span id="roads-total-chip" class="scope-chip" role="status" aria-live="polite">
                 Loading public reports…
@@ -40,7 +40,7 @@
                 <h1 id="roads-page-heading" class="view-title">Public Roads &amp; Reports</h1>
                 <p class="view-desc">
                   Inspect confirmed pothole crops, road managers, coordinates, and authority
-                  breakdowns across Jakarta, Kota Depok, and Kota Bekasi.
+                  breakdowns for Jakarta, Gunung Putri, and the other covered roads.
                 </p>
               </div>
               <div class="header-actions">
@@ -95,7 +95,7 @@
                     type="search"
                     autocomplete="off"
                     class="input input-sm"
-                    placeholder="Jalan Margonda…"
+                    placeholder="Jalan Transyogi…"
                   />
                 </div>
 
@@ -136,12 +136,12 @@
             <div id="roads-cards-grid" class="public-reports-grid"></div>
           </section>
 
-          <!-- Official Jabodetabek Road Authority Channel Reference -->
+          <!-- Road Authority Channel Reference. Keep in step with authority/channels.json -->
           <section class="card" aria-labelledby="channels-ref-heading">
             <div class="section-subhead" style="margin-bottom: 0.8rem">
               <div>
                 <h2 id="channels-ref-heading" class="subsection-title">
-                  Official Road Authority Channels (Jabodetabek)
+                  Official Road Authority Channels
                 </h2>
                 <p class="helper-text" style="margin: 0">
                   JagaMarga routes each confirmed spot deterministically to one of these managers
@@ -153,28 +153,38 @@
             <div class="channels-ref-grid">
               <div class="channel-ref-item">
                 <strong>Dinas Bina Marga DKI Jakarta</strong>
-                <span>Provincial &amp; city roads inside DKI Jakarta</span>
-                <span class="channel-ref-meta">Channel: JAKI / CRM / Hotline</span>
+                <span>City roads in Jakarta</span>
+                <span class="channel-ref-meta">Channels: WhatsApp / JAKI / SP4N-LAPOR</span>
               </div>
               <div class="channel-ref-item">
                 <strong>Kementerian PU</strong>
-                <span>National roads across Depok &amp; Bekasi corridors</span>
-                <span class="channel-ref-meta">Channel: SP4N-LAPOR (lapor.go.id)</span>
+                <span>National roads, such as Jalan Transyogi</span>
+                <span class="channel-ref-meta">Channels: WhatsApp / SP4N-LAPOR</span>
               </div>
               <div class="channel-ref-item">
                 <strong>Dinas BMPR Provinsi Jawa Barat</strong>
-                <span>Provincial roads in West Java</span>
-                <span class="channel-ref-meta">Channel: Teman Jabar / SP4N-LAPOR</span>
+                <span>Provincial roads, such as Lembang–Ciater–Subang</span>
+                <span class="channel-ref-meta">Channels: Teman Jabar / SP4N-LAPOR</span>
               </div>
               <div class="channel-ref-item">
-                <strong>Dinas PUPR Kota Depok &amp; BMSDA Kota Bekasi</strong>
-                <span>Municipal city roads in Depok and Bekasi</span>
+                <strong>Dinas PUPR Kabupaten Bogor</strong>
+                <span>Other public roads in Gunung Putri</span>
                 <span class="channel-ref-meta">Channel: SP4N-LAPOR</span>
               </div>
               <div class="channel-ref-item">
-                <strong>BPJT &amp; Toll Road Operators</strong>
-                <span>Jabodetabek toll corridors</span>
-                <span class="channel-ref-meta">Channel: Toll Operator Call Center</span>
+                <strong>Kota Tangerang Selatan</strong>
+                <span>Jalan Raya Rawa Buntu and Jalan Ciater Barat</span>
+                <span class="channel-ref-meta">Channel: SP4N-LAPOR</span>
+              </div>
+              <div class="channel-ref-item">
+                <strong>Toll Road Operators</strong>
+                <span>Toll roads in the covered areas</span>
+                <span class="channel-ref-meta">Channel: SP4N-LAPOR</span>
+              </div>
+              <div class="channel-ref-item">
+                <strong>Housing Estate Managers</strong>
+                <span>De Latinos and Legenda Wisata</span>
+                <span class="channel-ref-meta">Channel: Estate management office</span>
               </div>
             </div>
           </section>

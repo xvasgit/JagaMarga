@@ -2,7 +2,7 @@
 
 > Working title. The final product name is not decided yet.
 
-JagaMarga is a mobile web app for reporting potholes in Jakarta, Depok and Bekasi. Users photograph or record a damaged road. The app finds the potholes, works out which authority manages the road, and prepares a report that users send themselves through the official channel.
+JagaMarga is a mobile web app for reporting potholes in Jakarta and in Gunung Putri, a district of Kabupaten Bogor. It also covers three single roads (Jalan Transyogi, Lembang-Ciater-Subang, and Rawa Buntu-Ciater Barat in Tangerang Selatan) and two housing estates (De Latinos and Legenda Wisata). Users photograph or record a damaged road. The app finds the potholes, works out which authority manages the road, and prepares a report that users send themselves through the official channel.
 
 Built for ForgeHacks December 2026, track **AI for Social Good**.
 
@@ -14,18 +14,19 @@ Official complaint channels exist, but people must report potholes one by one an
 
 ## Status
 
-This is the project skeleton. The whole photo flow runs, but several parts return **placeholder answers** with the right shape.
+The whole photo flow runs, from capture to a report that is ready to send.
 
 | Part | State |
 |---|---|
 | API, database, photo storage, trip tokens | Working |
 | Photo position from the GPS track | Working |
-| Report text and channel choice | Working, but no channel is verified yet |
+| Report text and channel choice | Working. The "Report via…" menu opens WhatsApp with the text filled in, or prepares each field of SP4N-LAPOR and Teman Jabar for copying. The contacts were seen at official sources, but **no report was sent to test them** |
 | Pothole detection (`ai/detector.py`) | Works with our own YOLO11n model. It found the main pothole in 14 of 27 [test photos](eval/detection/README.md); small and distant ones are often missed |
 | Grouping (`ai/grouping.py`) | Works for photos and recordings. **Not tested yet** on a real recording |
 | Severity (`ai/severity.py`) | Works with Gemini Flash-Lite. It chose the same severity as a person for 12 of 27 [test potholes](eval/severity/README.md). The same person, rating them twice, agreed with himself for 13 |
-| Road authority and road name (`authority/road_authority.py`) | **Placeholder**: not based on road data |
-| Web app (`web/`) | API client and a status page only |
+| Road authority (`authority/road_authority.py`) | Works with official road data. Rawa Buntu-Ciater Barat and the two estates are not in that data, so their result is marked as probable. **Accuracy not measured yet** |
+| Road names (`authority/road_names.py`) | Works with OpenStreetMap. Some roads have no name there |
+| Web app (`web/`) | Five pages: map, Capture, My Reports, Public and About. The photo flow works in a desktop browser and was completed on one phone, but **not yet with a photo of a real road** taken on that phone. The sample photo is still missing |
 | Accuracy | [Detection](eval/detection/README.md) and [severity](eval/severity/README.md) are measured. The rest is **not measured yet** |
 
 Do not send reports made by this version to any authority.
@@ -40,6 +41,7 @@ You need Python 3.11 or newer. Run all commands from the repo root.
 python -m venv .venv
 .venv\Scripts\Activate.ps1
 pip install -r requirements-dev.txt
+python scripts/fetch_roads.py
 Copy-Item .env.example .env
 uvicorn backend.main:app --reload
 ```
@@ -50,13 +52,16 @@ uvicorn backend.main:app --reload
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements-dev.txt
+python scripts/fetch_roads.py
 cp .env.example .env
 uvicorn backend.main:app --reload
 ```
 
+`fetch_roads.py` downloads the road data once. It is not in this repo because its licence is not stated. The server does not start without it.
+
 Then open:
 
-- <http://127.0.0.1:8000> for the web page
+- <http://127.0.0.1:8000> for the web app. It opens on the public map; **Report a Pothole** starts a report
 - <http://127.0.0.1:8000/docs> for the API documentation
 
 The app runs without an API key, but then it suggests no severity. To get suggestions, put a [Google AI Studio](https://aistudio.google.com/apikey) key in `.env`.
@@ -72,13 +77,16 @@ The smoke test needs the server to be running. It goes from a photo to a report 
 
 ### Test on a phone
 
-The camera, GPS and wake lock only work over HTTPS. With [cloudflared](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/do-more-with-tunnels/trycloudflare/) installed:
+The camera, GPS and wake lock only work over HTTPS. A [Cloudflare quick tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/do-more-with-tunnels/trycloudflare/) gives your laptop a temporary HTTPS address, without an account.
 
-```bash
-cloudflared tunnel --url http://localhost:8000
-```
+1. Install cloudflared once, then open a new terminal. On Windows: `winget install --id Cloudflare.cloudflared`
+2. Start the server: `uvicorn backend.main:app`
+3. In a second terminal: `cloudflared tunnel --url http://127.0.0.1:8000`
+4. Open the printed `https://....trycloudflare.com` address on the phone, in Chrome or Safari. Allow the camera and the precise location.
 
-Anyone with the printed address can reach your server while the tunnel is running.
+Keep both terminals open and the laptop awake. The address changes every time the tunnel starts. Anyone with the address can reach your server, so press Ctrl+C in both terminals when you are done.
+
+If the tunnel does not connect, add `--protocol http2` to the command in step 3.
 
 ## Repository
 
@@ -86,8 +94,8 @@ Anyone with the printed address can reach your server while the tunnel is runnin
 backend/      API, database, data contract, pipeline
 ai/           detection, grouping, severity
 authority/    road authority rules, report text, channels
-web/          web app, served by the backend
-scripts/      smoke test; the road data download will go here
+web/          web app, served by the backend: one folder per page
+scripts/      road data download, smoke test
 eval/         evaluation results
 tests/        automated tests
 ```
@@ -99,8 +107,16 @@ tests/        automated tests
 ## Privacy
 
 - Only the person who made a trip can open its full photos.
-- The public map shows a small crop around each confirmed pothole, its location and its authority.
-- Only that crop is sent to the LLM, to suggest a severity. Google may use content sent through the free Gemini tier to improve its products.
+- The public map shows a small crop around each confirmed pothole, its location and its authority. If the AI saw no damage in a pothole marked by hand, its photo is never public, and the map shows the spot only after its report was sent.
+- **Remove Spot** deletes a spot with its photo and draft report from the server. Spots in a sent report stay.
+- The coordinates of a spot are sent to Nominatim (OpenStreetMap) to find the road name. Nothing else is sent with them.
+- Only that crop is sent to the LLM, to suggest a severity. This includes potholes marked by hand. Google may use content sent through the free Gemini tier to improve its products.
+
+## Data sources
+
+- Roads: Kementerian PU, Direktorat Jenderal Bina Marga
+- Jakarta boundary: Jakarta Satu
+- Gunung Putri boundary, `extra_roads.geojson` and road names: © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, ODbL
 
 ## License
 

@@ -8,6 +8,7 @@ Run from the repo root, with the virtual environment active.
 
 ```bash
 pip install -r requirements-dev.txt      # install
+python scripts/fetch_roads.py            # download the road data, once
 uvicorn backend.main:app --reload        # start the server on port 8000
 python -m pytest                         # run all tests
 python scripts/smoke_test.py             # full photo flow against the running server
