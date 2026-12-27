@@ -98,10 +98,11 @@ export function countActionNeeded(trip, cachedReports = []) {
   const sentSpotIds = new Set(sentReports.flatMap((r) => r.spot_ids ?? []));
   const spots = trip.spots ?? [];
   const photos = trip.photos ?? [];
-
-  if (spots.length === 0) {
-    return photos.length > 0 ? 1 : 0;
-  }
+  const spottedPhotoIds = new Set(spots.map((s) => s.photo_id));
+  const includeEmptyPhotos = trip.mode === "photo" || photos.length <= 10;
+  const unmarkedPhotos = includeEmptyPhotos
+    ? photos.filter((p) => !spottedPhotoIds.has(p.id)).length
+    : 0;
 
   let waitingSpots = 0;
   const unsentConfirmedAuthorities = new Set();
@@ -121,5 +122,5 @@ export function countActionNeeded(trip, cachedReports = []) {
     }
   }
 
-  return waitingSpots + unsentConfirmedAuthorities.size;
+  return unmarkedPhotos + waitingSpots + unsentConfirmedAuthorities.size;
 }

@@ -123,6 +123,7 @@ export function initReview({
       },
       onPatch: applySpotPatch,
       onSavePin: applyPinForPhoto,
+      onAnswerQuestion: applyQuestionAnswerForPhoto,
       onSeverityChange: applySeverityInPlace,
       onRemove: removeSpot,
       onWarn: (msg) => setFeedback(msg, "warn"),
@@ -147,16 +148,6 @@ export function initReview({
         "Existing spots on this photo appear as green dashed outlines. Tap or drag to add any pothole the AI missed; saved locations on the same photo sync automatically.",
       tone: "info",
     };
-  }
-
-  // Automatically resolves any backend toll/main-road disambiguation question with "unknown"
-  // so confirming a pin never triggers a duplicate "Is the pothole on...?" confirmation box.
-  async function resolveAnyOpenQuestion(spot) {
-    let current = spot;
-    for (let step = 0; step < 2 && current?.authority?.question; step += 1) {
-      current = await patchSpot(current.id, { answer: "unknown" });
-    }
-    return current;
   }
 
   async function deletePhotoFromTrip(photoId) {
@@ -243,7 +234,6 @@ export function initReview({
       let spot = created;
       try {
         spot = await patchSpot(created.id, patchPayload);
-        spot = await resolveAnyOpenQuestion(spot);
       } catch {
         // Fall back to created spot if patch fails.
       }
@@ -331,8 +321,8 @@ export function initReview({
     return true;
   }
 
-  // Save pin location once, auto-resolve any duplicate authority question, and sync to all
-  // other unlocked spots sharing the same photo.
+  // Save pin location once and sync to all unlocked spots sharing the same photo.
+  // Preserves any backend toll/main-road disambiguation question so the user chooses the right authority.
   async function applyPinForPhoto(spot, lat, lon) {
     setFeedback("Confirming location pin…", "neutral", { loading: true });
     try {
@@ -341,10 +331,7 @@ export function initReview({
         (s) => s.photo_id === spot.photo_id && !sentSpotIds.has(s.id),
       );
       const updatedList = await Promise.all(
-        targets.map(async (target) => {
-          const patched = await patchSpot(target.id, { lat, lon });
-          return resolveAnyOpenQuestion(patched);
-        }),
+        targets.map((target) => patchSpot(target.id, { lat, lon })),
       );
       if (!currentTrip) return;
 
@@ -354,15 +341,62 @@ export function initReview({
       }
       updateSummaryAndReadiness(currentTrip, sentSpotIds);
 
-      setFeedback(
-        updatedList.length > 1
-          ? `Location confirmed for all ${updatedList.length} spots on this photo. Now press Confirm Spot below.`
-          : "Location confirmed. Now press Confirm Spot below to confirm this pothole.",
-        "ok",
-      );
+      const hasQuestion = updatedList.some((u) => Boolean(u.authority?.question));
+      if (hasQuestion) {
+        setFeedback(
+          "Location confirmed. Answer the Road Authority Check question below, then tap Correct.",
+          "ok",
+        );
+      } else {
+        setFeedback(
+          updatedList.length > 1
+            ? `Location confirmed for all ${updatedList.length} spots on this photo. Now tap Correct below.`
+            : "Location confirmed. Now tap Correct below to confirm this pothole.",
+          "ok",
+        );
+      }
       await onTripUpdated(currentTrip, { invalidatedDrafts: true });
     } catch (error) {
       setFeedback(`Could not save pin: ${error.message}`, "err");
+    }
+  }
+
+  // Answer toll/main-road disambiguation question once and sync across spots on the same photo.
+  async function applyQuestionAnswerForPhoto(spot, answer) {
+    const questionType = spot.authority?.question?.type;
+    setFeedback("Updating road authority…", "neutral", { loading: true });
+    try {
+      const sentSpotIds = getSentSpotIds(currentTrip.id);
+      const targets = currentTrip.spots.filter(
+        (s) =>
+          s.photo_id === spot.photo_id &&
+          !sentSpotIds.has(s.id) &&
+          (s.id === spot.id || (questionType && s.authority?.question?.type === questionType)),
+      );
+      const updatedList = await Promise.all(
+        targets.map((target) => patchSpot(target.id, { answer })),
+      );
+      if (!currentTrip) return;
+
+      const firstIndexByPhoto = getFirstIndexByPhoto(currentTrip.spots);
+      for (const updated of updatedList) {
+        await replaceActiveDetailCard(updated, sentSpotIds, firstIndexByPhoto);
+      }
+      updateSummaryAndReadiness(currentTrip, sentSpotIds);
+
+      const primaryUpdated = updatedList.find((u) => u.id === spot.id) ?? updatedList[0];
+      if (primaryUpdated?.authority?.question) {
+        setFeedback("One more Road Authority Check question below to pinpoint the road.", "ok");
+      } else {
+        const authName = primaryUpdated?.authority?.name || "road authority";
+        setFeedback(
+          `Authority matched: ${authName}. Now tap Correct below to confirm this pothole.`,
+          "ok",
+        );
+      }
+      await onTripUpdated(currentTrip, { invalidatedDrafts: true });
+    } catch (error) {
+      setFeedback(`Could not save answer: ${error.message}`, "err");
     }
   }
 
@@ -442,7 +476,7 @@ export function initReview({
 
     if (confirmedCount === 0 && sentCount === 0) {
       readinessEl.textContent =
-        "Select a spot in the list below to set severity, confirm location pin, and tap Confirm Spot.";
+        "Select a spot below to confirm location pin, review AI severity, and tap Correct.";
     } else if (waitingCount > 0) {
       readinessEl.textContent = `${confirmedCount} spot(s) confirmed · ${waitingCount} still waiting confirmation.`;
     } else if (confirmedCount > 0) {

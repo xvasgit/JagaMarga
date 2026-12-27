@@ -178,7 +178,7 @@ export function initReport({ onOpenDetail, onReportsChanged, onStartNewTrip }) {
         setFeedback("All confirmed spots in this trip are already marked as sent.", "ok");
       } else if (sentReports.length === 0) {
         emptyReasonEl.textContent =
-          "Select a spot below to confirm severity and location pin, then press Confirm Spot.";
+          "Select a spot below to confirm location pin, review AI severity, and tap Correct.";
       }
       renderList();
       return reports;

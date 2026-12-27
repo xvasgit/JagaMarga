@@ -15,19 +15,23 @@ export function getSentSpotIds(tripId) {
   return ids;
 }
 
-export function hasUnmarkedPhotos(trip) {
-  if (!trip) return false;
+export function countUnmarkedPhotos(trip) {
+  if (!trip) return 0;
   const photos = trip.photos ?? [];
-  if (trip.mode !== "photo" && photos.length > 10) return false;
+  if (trip.mode !== "photo" && photos.length > 10) return 0;
   const spottedPhotoIds = new Set((trip.spots ?? []).map((s) => s.photo_id));
-  return photos.some((p) => !spottedPhotoIds.has(p.id));
+  return photos.filter((p) => !spottedPhotoIds.has(p.id)).length;
+}
+
+export function hasUnmarkedPhotos(trip) {
+  return countUnmarkedPhotos(trip) > 0;
 }
 
 export function countTripSpotBuckets(trip, sentSpotIds) {
   const spots = trip?.spots ?? [];
   let sentCount = 0;
   let confirmedCount = 0;
-  let waitingCount = 0;
+  let waitingSpotCount = 0;
 
   for (const spot of spots) {
     if (sentSpotIds.has(spot.id)) {
@@ -35,14 +39,18 @@ export function countTripSpotBuckets(trip, sentSpotIds) {
     } else if (isSpotFullyConfirmed(spot)) {
       confirmedCount += 1;
     } else if (spot.status !== "rejected") {
-      waitingCount += 1;
+      waitingSpotCount += 1;
     }
   }
-  return { waitingCount, confirmedCount, sentCount };
+  const unmarkedCount = countUnmarkedPhotos(trip);
+  const waitingCount = waitingSpotCount + unmarkedCount;
+  return { waitingCount, waitingSpotCount, unmarkedCount, confirmedCount, sentCount };
 }
 
 export function renderTripMetricsStrip(container, trip, sentSpotIds) {
-  if (!container || !trip) return { waitingCount: 0, confirmedCount: 0, sentCount: 0 };
+  if (!container || !trip) {
+    return { waitingCount: 0, waitingSpotCount: 0, unmarkedCount: 0, confirmedCount: 0, sentCount: 0 };
+  }
   const buckets = countTripSpotBuckets(trip, sentSpotIds);
   container.replaceChildren();
   const metrics = [
