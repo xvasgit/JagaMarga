@@ -14,9 +14,10 @@ import {
   VIDEO_STEP_SECONDS,
 } from "./lib/video-sampler.js";
 
-// Demo point on Jalan Letda Natsir (Gunung Putri), so judges can test a road question too.
+// Where the sample photo was taken: Jalan Akses Tol Cimanggis (Gunung Putri), a national road.
+// The app asks a road question here, so people abroad can try that step too.
 const SAMPLE_PHOTO_PATH = "/sample/sample.jpg";
-const SAMPLE_DEMO_FIX = { lat: -6.39648, lon: 106.93845, accuracy_m: 9 };
+const SAMPLE_DEMO_FIX = { lat: -6.4047, lon: 106.9327, accuracy_m: 9 };
 const DEFAULT_VIDEO_META_TEXT =
   "Samples 2 JPEG frames/sec (max 90 s / 180 frames) directly from your video and uploads in batches of 10.";
 
