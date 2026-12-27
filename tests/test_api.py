@@ -221,6 +221,7 @@ def test_admin_can_remove_any_spot(client, tmp_path, monkeypatch):
     url, trip = run(client, MONAS, (MONAS[0] + 0.01, MONAS[1]))
     [report] = send_all(client, url, trip)
     client.headers.pop("X-Trip-Token")  # The admin does not have the reporter's token
+    assert client.get("/api/admin", headers=admin).status_code == 204
     first, second = [f"/api/admin/spots/{x}" for x in report["spot_ids"]]
     assert client.delete(first, headers=admin).json() == {"trip_deleted": False}
     assert [x["id"] for x in client.get("/api/map").json()] == report["spot_ids"][1:]
@@ -244,6 +245,7 @@ def test_admin_needs_the_right_key(client, monkeypatch, configured, sent, status
     send_all(client, url, trip)
     headers = {} if sent is None else {"X-Admin-Key": sent}
     spot = f"/api/admin/spots/{trip['spots'][0]['id']}"
+    assert client.get("/api/admin", headers=headers).status_code == status
     assert client.delete(spot, headers=headers).status_code == status
     assert len(client.get("/api/map").json()) == 1
 

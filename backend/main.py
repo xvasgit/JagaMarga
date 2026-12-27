@@ -356,6 +356,12 @@ def delete_report(report_id: str, token: Token = None):
     return {"trip_deleted": trip_deleted}
 
 
+@app.get("/api/admin", status_code=204)
+def check_admin(key: AdminKey = None):
+    """Lets /admin/ refuse a wrong key before it shows any buttons."""
+    require_admin(key)
+
+
 @app.delete("/api/admin/spots/{spot_id}", response_model=s.Deleted)
 def admin_delete_spot(spot_id: str, key: AdminKey = None):
     """Remove any spot, such as a false report, also after its report was sent."""

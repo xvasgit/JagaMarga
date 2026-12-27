@@ -297,11 +297,12 @@ This lets four people work at the same time. **Announce every change in the team
 | `POST /api/trips/{id}/reports` | - | List of reports, one per authority |
 | `PATCH /api/reports/{id}` | Any of `status`, `ticket` | Updated report |
 | `DELETE /api/reports/{id}` | - | `trip_deleted`. Only for a sent report |
+| `GET /api/admin` | `X-Admin-Key` header | `204` if the key is right |
 | `DELETE /api/admin/spots/{id}` | `X-Admin-Key` header | `trip_deleted`. Works for every spot |
 | `GET /api/photos/{id}` | - | Full photo |
 | `GET /api/map` | - | Confirmed spots (public). If the LLM did not see the damage in a mark by hand: only after the report is sent, with `ai_confirmed: false` and no crop |
 
-Every address except `POST /api/trips`, `GET /api/map` and the admin address needs the `X-Trip-Token` header. The web app therefore loads photos with `fetch()`, not with `<img src>`. `web/api.js` does this already.
+Every address except `POST /api/trips`, `GET /api/map` and the admin addresses needs the `X-Trip-Token` header. The web app therefore loads photos with `fetch()`, not with `<img src>`. `web/api.js` does this already.
 
 **Behavior**
 - `track` is a list of `{ "t": epoch ms, "lat", "lon", "accuracy_m" }`. Send `[]` if there is no GPS. On a retry, `[]` keeps the first track.
@@ -310,7 +311,7 @@ Every address except `POST /api/trips`, `GET /api/map` and the admin address nee
 - Moving the pin sets `accuracy_m` to 0, clears earlier answers and decides the authority again. A pin and an `answer` cannot be sent together.
 - Deleting a spot also deletes its crop, the trip's draft reports, and its photo if no other spot needs it. If no photo is left, the whole trip is deleted. Spots in a sent report cannot be deleted one by one.
 - The reporter can delete a whole sent report, with its spots and the photos that no other spot needs. The authority keeps what it already received. The web app keeps the tokens of earlier trips on the phone for this.
-- The admin can delete any spot. The key is `ADMIN_KEY` in `.env`; without a key of 16 characters or more, the address answers `503`.
+- The admin can delete any spot. The key is `ADMIN_KEY` in `.env`; without a key of 16 characters or more, the admin addresses answer `503`.
 - Reports include only confirmed spots. If one has no location or an open question, the API answers `409`.
 - Changing or adding a spot deletes the trip's draft reports, so request them again. Spots in a sent report cannot be changed.
 
