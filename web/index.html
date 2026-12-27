@@ -82,24 +82,52 @@
                   road authority comes from fixed rules and Bina Marga road data.
                 </p>
               </div>
-              <div class="header-actions">
-                <a href="/capture/" class="btn btn-accent">
-                  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-                    <path
-                      d="M9 4 7.17 6H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3.17L15 4H9Zm3 13a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9Z"
-                      fill="currentColor"
-                    />
-                  </svg>
-                  <span>Report a Pothole</span>
-                </a>
-                <a href="/roads/" class="btn btn-ghost">Public Directory</a>
-              </div>
             </header>
           </div>
         </section>
 
-        <!-- Unified Map + Bottom Quick/Manual Filter Controls + Road Authority Sidebar -->
+        <!-- Feature Action Cards above Map + Unified Map & Road Authority Sidebar -->
         <div class="page-body">
+          <section class="map-feature-cards" aria-label="Quick feature actions">
+            <a href="/capture/" class="map-feature-card is-accent">
+              <span class="map-feature-icon" aria-hidden="true">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    d="M9 4 7.17 6H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3.17L15 4H9Zm3 13a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9Z"
+                    fill="currentColor"
+                  />
+                </svg>
+              </span>
+              <div class="map-feature-copy">
+                <strong class="map-feature-title">Report a Pothole</strong>
+                <p class="map-feature-desc">
+                  Take a close-up photo or record a short trip to detect damage, verify location
+                  &amp; severity, and build an official report.
+                </p>
+              </div>
+              <span class="map-feature-cta">Capture &rarr;</span>
+            </a>
+
+            <a href="/roads/" class="map-feature-card">
+              <span class="map-feature-icon" aria-hidden="true">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    d="M4 5h16v2H4V5Zm0 6h16v2H4v-2Zm0 6h10v2H4v-2Zm12.5-1.5 4 3.5-4 3.5v-7Z"
+                    fill="currentColor"
+                  />
+                </svg>
+              </span>
+              <div class="map-feature-copy">
+                <strong class="map-feature-title">Public Directory</strong>
+                <p class="map-feature-desc">
+                  Browse confirmed pothole crops, road authority breakdowns by severity, and
+                  official reporting channels.
+                </p>
+              </div>
+              <span class="map-feature-cta">Directory &rarr;</span>
+            </a>
+          </section>
+
           <section class="map-command-deck" aria-label="Confirmed road damage map and road list">
             <div class="map-deck-stage">
               <div class="map-canvas-wrap">

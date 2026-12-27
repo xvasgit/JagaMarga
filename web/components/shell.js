@@ -69,8 +69,14 @@ export function mountShell(activeRoute, { onNavigate } = {}) {
           aria-controls="side-rail-nav"
           title="Show feature labels"
         >
-          <svg class="rail-edge-tab-bg" viewBox="0 0 24 72" preserveAspectRatio="none" aria-hidden="true">
-            <path d="M0 0 C0 7 21 12 22 22 L22 50 C21 60 0 65 0 72 Z" fill="currentColor" />
+          <svg class="rail-edge-tab-bg" viewBox="0 0 24 80" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M0 0 L4 0 C4 12 21 16 22 26 L22 54 C21 64 4 68 4 80 L0 80 Z" fill="currentColor" />
+            <path
+              d="M4 0 C4 12 21 16 22 26 L22 54 C21 64 4 68 4 80"
+              fill="none"
+              stroke="rgba(255, 255, 255, 0.16)"
+              stroke-width="1"
+            />
           </svg>
           ${iconSvg(ICONS.chevronRight, "rail-edge-chevron")}
         </button>

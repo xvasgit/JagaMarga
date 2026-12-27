@@ -105,18 +105,9 @@
         </section>
 
         <div class="page-body">
-          <div id="review-empty" class="card empty-state" hidden>
-            <p class="empty-title">No active trip on this device yet</p>
-            <p class="card-desc">
-              Capture a close-up road photo or video to detect potholes, confirm locations, and
-              build your official report.
-            </p>
-            <a href="/capture/" class="btn btn-accent">Report a Pothole</a>
-          </div>
-
-          <div id="reports-hub-content" class="hub-stack" hidden>
-            <!-- Top Workspace Action Bar (Refresh & Start New Trip) -->
-            <div class="detail-top-bar">
+          <div id="reports-hub-content" class="hub-stack">
+            <!-- Top Workspace Action Bar (Refresh & Start New Trip; shown when an active trip exists) -->
+            <div id="hub-top-bar" class="detail-top-bar" hidden>
               <p class="helper-text" style="margin: 0">
                 Sync latest status from the server or capture a new road photo.
               </p>
@@ -133,8 +124,41 @@
             <!-- Clean 4-column Trip Status KPI Strip (replaces awkward floating header box) -->
             <section id="trip-summary" class="trip-metrics-strip" aria-label="Trip status summary" hidden></section>
 
-            <!-- Section 1: Official Reports List (tap any row to open /reports/detail/) -->
-            <section class="hub-section" aria-labelledby="official-reports-heading">
+            <!-- 2-Tab Switcher separating Official Reports and Review & Spots (ARCHITECTURE.md §3) -->
+            <div class="hub-tabs" role="tablist" aria-label="My Reports sections">
+              <button
+                type="button"
+                id="tab-btn-reports"
+                class="hub-tab-btn is-active"
+                role="tab"
+                aria-selected="true"
+                aria-controls="tab-panel-reports"
+                data-hub-tab="reports"
+              >
+                <span>Official Reports</span>
+                <span id="hub-tab-reports-count" class="pill pill-neutral">0</span>
+              </button>
+              <button
+                type="button"
+                id="tab-btn-review"
+                class="hub-tab-btn"
+                role="tab"
+                aria-selected="false"
+                aria-controls="tab-panel-review"
+                data-hub-tab="review"
+              >
+                <span>Review &amp; Spots</span>
+                <span id="hub-tab-review-count" class="pill pill-neutral">0</span>
+              </button>
+            </div>
+
+            <!-- Tab 1: Official Reports List (tap any row to open /reports/detail/) -->
+            <section
+              id="tab-panel-reports"
+              class="hub-section"
+              role="tabpanel"
+              aria-labelledby="tab-btn-reports"
+            >
               <div class="section-subhead">
                 <div>
                   <h2 id="official-reports-heading" class="subsection-title">
@@ -177,21 +201,27 @@
               ></div>
 
               <div id="report-empty" class="card empty-state" hidden>
-                <p class="empty-title">No reports ready yet</p>
+                <p id="report-empty-title" class="empty-title">No official reports yet</p>
                 <p id="report-empty-reason" class="card-desc">
-                  Confirm at least one pothole spot with a saved map pin to generate your official
-                  report.
+                  Capture a close-up road photo or video to detect potholes, confirm locations, and
+                  build your official report.
                 </p>
-                <a href="/reports/review/" class="btn btn-primary btn-sm">
-                  Review &amp; Confirm Spots &rarr;
+                <a id="report-empty-cta" href="/capture/" class="btn btn-accent btn-sm">
+                  Report a Pothole
                 </a>
               </div>
 
               <div id="reports-list" class="reports-grid"></div>
             </section>
 
-            <!-- Section 2: Photo -> Spot Tree List (dropdown when a photo has >1 marked spot) -->
-            <section class="hub-section" aria-labelledby="hub-spots-heading">
+            <!-- Tab 2: Photo -> Spot Tree List (dropdown when a photo has >1 marked spot) -->
+            <section
+              id="tab-panel-review"
+              class="hub-section"
+              role="tabpanel"
+              aria-labelledby="tab-btn-review"
+              hidden
+            >
               <div class="section-subhead">
                 <div>
                   <h2 id="hub-spots-heading" class="subsection-title">
@@ -222,6 +252,15 @@
                     </button>
                   </div>
                 </div>
+              </div>
+
+              <div id="review-empty" class="card empty-state" hidden>
+                <p class="empty-title">No spots to review yet</p>
+                <p class="card-desc">
+                  Capture a close-up road photo or video to detect potholes, mark missed spots
+                  manually, and confirm locations before sending reports.
+                </p>
+                <a href="/capture/" class="btn btn-accent btn-sm">Report a Pothole</a>
               </div>
 
               <div id="hub-spots-list"></div>

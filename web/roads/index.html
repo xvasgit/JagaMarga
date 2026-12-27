@@ -74,26 +74,51 @@
                   breakdowns for Greater Jakarta and other covered roads.
                 </p>
               </div>
-              <div class="header-actions">
-                <a href="/capture/" class="btn btn-accent">
-                  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-                    <path
-                      d="M9 4 7.17 6H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3.17L15 4H9Zm3 13a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9Z"
-                      fill="currentColor"
-                    />
-                  </svg>
-                  <span>Report a Pothole</span>
-                </a>
-                <a href="/" class="btn btn-ghost">Open Map View</a>
-                <button type="button" id="btn-reload-roads" class="btn btn-ghost btn-sm">
-                  Reload
-                </button>
-              </div>
             </header>
           </div>
         </section>
 
         <div class="page-body">
+          <section class="map-feature-cards" aria-label="Quick feature actions">
+            <a href="/capture/" class="map-feature-card is-accent">
+              <span class="map-feature-icon" aria-hidden="true">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    d="M9 4 7.17 6H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3.17L15 4H9Zm3 13a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9Z"
+                    fill="currentColor"
+                  />
+                </svg>
+              </span>
+              <div class="map-feature-copy">
+                <strong class="map-feature-title">Report a Pothole</strong>
+                <p class="map-feature-desc">
+                  Take a close-up photo or record a short trip to detect damage, verify location
+                  &amp; severity, and build an official report.
+                </p>
+              </div>
+              <span class="map-feature-cta">Capture &rarr;</span>
+            </a>
+
+            <a href="/" class="map-feature-card">
+              <span class="map-feature-icon" aria-hidden="true">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    d="M15 5.1 9 3 3 5.2v15.7l6-2.1 6 2.1 6-2.2V3l-6 2.1ZM9 5.2l4 1.4v12.2l-4-1.4V5.2Zm-4 1.4 2-.7v12.2l-2 .7V6.6Zm14 10.8-2 .7V5.9l2-.7v12.2Z"
+                    fill="currentColor"
+                  />
+                </svg>
+              </span>
+              <div class="map-feature-copy">
+                <strong class="map-feature-title">Road Damage Map</strong>
+                <p class="map-feature-desc">
+                  Explore confirmed pothole pins interactively across Greater Jakarta with quick and
+                  manual severity filters.
+                </p>
+              </div>
+              <span class="map-feature-cta">Open Map &rarr;</span>
+            </a>
+          </section>
+
           <!-- Single-row Horizontal Breakdown by Road Authority with Search & Filters -->
           <section aria-labelledby="authority-summary-heading">
             <div class="section-subhead">
@@ -107,6 +132,9 @@
                 </p>
               </div>
               <div class="header-actions">
+                <button type="button" id="btn-reload-roads" class="btn btn-ghost btn-sm">
+                  Reload
+                </button>
                 <button
                   type="button"
                   id="btn-auth-prev"

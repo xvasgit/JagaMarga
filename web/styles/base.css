@@ -581,14 +581,14 @@ label {
   background-color: rgba(255, 255, 255, 0.14);
 }
 
-/* Centered smooth-edged trapezoid pull-tab on the right edge of the desktop rail */
+/* Centered smooth-edged trapezoid pull-tab seamlessly extruded from the desktop rail */
 .rail-edge-toggle {
   position: absolute;
   top: 50%;
-  right: -22px;
+  right: -20px;
   transform: translateY(-50%);
   width: 24px;
-  height: 72px;
+  height: 80px;
   padding: 0;
   border: 0;
   background: transparent;
@@ -598,15 +598,20 @@ label {
   justify-content: center;
   cursor: pointer;
   z-index: 4;
-  filter: drop-shadow(3px 0 6px rgba(15, 23, 42, 0.18));
-  transition:
-    color var(--dur-fast) ease,
-    filter var(--dur-fast) ease;
+  transition: color var(--dur-fast) ease;
 }
 
 .rail-edge-toggle:hover {
   color: var(--accent);
-  filter: drop-shadow(4px 0 10px rgba(15, 23, 42, 0.24));
+}
+
+.rail-edge-toggle:hover .rail-edge-chevron {
+  color: #ffffff;
+  transform: translateX(1.5px);
+}
+
+.side-rail.is-expanded .rail-edge-toggle:hover .rail-edge-chevron {
+  transform: rotate(180deg) translateX(1.5px);
 }
 
 .rail-edge-tab-bg {
@@ -622,9 +627,11 @@ label {
   z-index: 1;
   width: 16px;
   height: 16px;
-  margin-left: -2px;
-  color: #ffffff;
-  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  margin-left: 1px;
+  color: #f0fdfa;
+  transition:
+    transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    color var(--dur-fast) ease;
 }
 
 .side-rail.is-expanded .rail-edge-chevron {
