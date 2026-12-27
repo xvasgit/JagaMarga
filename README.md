@@ -7,7 +7,7 @@
 
 <!-- TODO: docs/images/hero.jpg, a phone in front of a real pothole -->
 
-JagaMarga is a mobile web app for reporting potholes. AI finds the potholes in a photo or a short trip recording, code works out which authority manages the road, and the user sends the report through the official channel.
+JagaMarga is a mobile web app for reporting potholes. AI finds the potholes in a photo or a short video, code works out which authority manages the road, and the user sends the report through the official channel.
 
 Built for ForgeHacks December 2026, track **AI for Social Good**.
 
@@ -15,13 +15,13 @@ Built for ForgeHacks December 2026, track **AI for Social Good**.
 
 Indonesia has official channels for road complaints. But people must report potholes one by one, and often do not know who manages the road: a toll operator, the ministry, the province or the local government. One road can even change manager along the way.
 
-JagaMarga is made for motorcyclists and drivers who pass the same damaged roads every day. It turns one trip into a separate report for each authority, and gives a reason that can be checked.
+JagaMarga is made for motorcyclists and drivers who pass the same damaged roads every day. It writes a separate report for each authority, and gives a reason that can be checked.
 
 ## What it does
 
 <!-- TODO: docs/images/flow.png, three phone screens side by side: Review, road question and authority, report with "Report via…" -->
 
-1. **Capture.** Take a photo, upload one, or record a trip of up to 90 seconds. The phone's GPS gives the location.
+1. **Capture.** Take a photo or a video with the phone's camera, or upload one. The app uses up to 90 seconds of a video. The phone's GPS gives the location, and the user can place or move the pin.
 2. **Review.** AI marks the potholes and suggests a severity. The user confirms, corrects, or marks a pothole that the AI missed.
 3. **Find the authority.** If the location is not clear enough, the app asks something the user can see, such as "Is the pothole inside the toll road?"
 4. **Report.** Each authority gets its own report in Indonesian, with map links. "Report via…" opens WhatsApp with the text filled in, or prepares each field of SP4N-LAPOR and Teman Jabar for copying.
@@ -31,7 +31,7 @@ JagaMarga is made for motorcyclists and drivers who pass the same damaged roads 
 
 ### Try it
 
-Open the [app](https://jagamarga-production.up.railway.app) on a phone, tap **Report a Pothole**, and allow the camera and the precise location. On a computer, upload a road photo and place the pin yourself. There is nothing to install and no account to create.
+Open the [app](https://jagamarga-production.up.railway.app) on a phone, tap **Report a Pothole**, and allow the camera and the precise location. On a computer, upload a road photo or video and place the pin yourself. There is nothing to install and no account to create.
 
 Confirmed potholes are public, with their exact location. Please do not send test reports to the authorities.
 
@@ -41,7 +41,7 @@ Confirmed potholes are public, with their exact location. Please do not send tes
 
 ```mermaid
 flowchart LR
-  A["Photo or recording<br/>+ GPS"] --> B["YOLO11n<br/>finds potholes"]
+  A["Photo or video<br/>+ location"] --> B["YOLO11n<br/>finds potholes"]
   B --> C["Gemini Flash-Lite<br/>suggests severity,<br/>describes damage"]
   C --> D{{"User confirms<br/>or corrects"}}
   D --> E["Road data + rules<br/>decide the authority"]
@@ -60,28 +60,30 @@ flowchart LR
 
 ## Results
 
-We measured the AI on Indonesian road photos that were kept out of training, and report the weak numbers too.
+We report the weak numbers too.
 
 | Test | Result |
 |---|---|
-| Main pothole found | **14 of 27** ([method](eval/detection/README.md)) |
+| Right road authority, compared with official documents | **26 of 27** ([method](eval/authority/README.md)) |
+| Main pothole found, on photos kept out of training | **14 of 27** ([method](eval/detection/README.md)) |
 | Wrong box on a photo without a pothole | 3 of 13 |
 | AI chose the same severity as a person | **12 of 27** ([method](eval/severity/README.md)) |
 | The same person, rating the same potholes twice | 13 of 27 |
-| Road authority | **Not measured yet** |
-| Real potholes, from capture to report | A few tried on roads in Jakarta, **not counted yet** |
+| Real potholes on the road, from capture to report | 2 of 2 ([method](eval/field/README.md)) |
 
-What this means for the app:
+How to read this:
 
+- **26 of 27 is a best case.** Every test point lies exactly on the road, and every question is answered correctly. 13 of the points are ordinary roads in Jakarta, where the answer is easy. The one wrong answer may be a mistake in our key, but we count it as wrong.
+- **Two real potholes are too few** to give a success rate. Both were in Jakarta Selatan, on one Android phone.
 - **The detector misses about half of the potholes**, mostly small and distant ones. So marking a pothole by hand is a main part of the app.
 - **One photo is not enough to rate a pothole reliably, even for a person.** So the severity is only a suggestion, and the report calls it an estimate.
 
 ## Limits
 
 - **Where it works.** Potholes can be reported anywhere, and the working MVP is tested in Jakarta and West Java (Jawa Barat). The road authority is only known in [the areas and roads we have data for](ARCHITECTURE.md#1-decisions). Elsewhere the app says that it is unknown, suggests the city or regency, and prepares the report for SP4N-LAPOR, the national complaint channel.
-- **Local roads.** We found no public list of the regency roads in our test area, so those results are labelled "Probably".
-- **Channels.** The contacts were seen at official sources, but no report was sent to test them.
-- **Trip recordings.** They work with a simulated camera, but are not tested on a real road yet.
+- **Local roads.** The public list of local roads in our test area does not say who manages each one, so those results are labelled "Probably".
+- **Channels.** The contacts were seen at official sources, but no report was sent to test them. Call centers of five toll operators are collected but not confirmed, so the app still sends toll road reports to SP4N-LAPOR.
+- **Videos.** A video gets only one location: where the phone is when the user taps Analyze. Potholes later than 10 seconds into the video need a pin placed by hand, and the earlier ones need a check. The field test with video was done before this version.
 - **Sample photo.** "Try with a Sample" does not work yet, because the photo is still missing.
 - **False reports.** New trips are limited per day and the team can remove false spots, but nobody checks spots before they appear.
 

@@ -65,7 +65,7 @@ Green is web, orange is AI, purple is authority and channels. The backend connec
 | # | Step | What happens | If something goes wrong |
 |---|---|---|---|
 | 1 | Open the app, allow camera and location | The app shows GPS accuracy | Location denied: the user places a pin |
-| 2 | **Take Photo** or **Record Trip** | Photo: 1 image. Recording: 2 frames per second, 90 seconds at most | Screen locks: recording stops, existing frames are used |
+| 2 | **Photo Mode** or **Record Trip** | Both use the phone's own camera, or a file from the gallery. The browser takes 2 frames per second from a video, 90 seconds at most. A video gets one location: where the phone is when the user taps **Analyze Video** | Frames more than 10 seconds from that moment have no location: the user places a pin |
 | 3 | Wait for the analysis | Potholes are detected and merged into spots | Nothing found or analysis failed: go to "Mark it yourself" |
 | 4 | Review each spot | **Correct**, **Change severity** or **Not a pothole**. **Remove Spot** deletes a confirmed or dismissed spot with its photo and draft report | LLM failed: severity is empty and the user chooses |
 | 5 | Mark it yourself (optional) | The user taps the pothole and chooses a severity. The LLM checks the marked area | The LLM sees no damage or fails: a warning, and the photo is never public |
@@ -80,7 +80,9 @@ Green is web, orange is AI, purple is authority and channels. The backend connec
 |---|---|---|
 | `/` | Public map of confirmed spots, with filters | - |
 | `/capture/` | Take a photo, upload one or record a trip | 1-3 |
-| `/reports/` | My Reports, with two tabs: **Review** and **Official Reports** | 4-9 |
+| `/reports/review/` | Review and mark the spots of the current trip | 4-6 |
+| `/reports/` | My Reports: the current trip and reports of earlier trips | 7 |
+| `/reports/detail/` | One report: its text, the "Report via…" menu and "Mark as sent" | 7-9 |
 | `/roads/` | Public list of confirmed spots, grouped by authority | - |
 | `/about/` | How it works, what is covered, test results and team | - |
 | `/admin/` | Remove any public spot with the admin key. Not linked from other pages | - |
@@ -96,7 +98,7 @@ All numbers here are **starting values** and may change after testing.
 ### 4.1 Camera and GPS
 - Camera, GPS and wake lock need **HTTPS**. Opening `http://192.168...` on a phone does not work.
 - Photos are JPEG, 960 px wide, 2 per second. At 30 km/h that is about 4 m between frames.
-- The web app records the GPS `track` separately. The backend interpolates each photo's position from its capture time.
+- The API accepts a GPS `track` and interpolates each photo's position from its capture time. The web app now sends only one point for a video, because it records with the phone's own camera.
 - If the nearest GPS point is more than 10 seconds away, the photo has no position and the user places a pin.
 
 | GPS accuracy | Action |
