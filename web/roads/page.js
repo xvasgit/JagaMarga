@@ -1,8 +1,5 @@
-// Entry script for "/roads/" — Public Roads & Reports Directory.
+// Entry bootstrap for "/roads/" — mounts persistent client-side shell & Public Roads route.
 
-import { mountShell } from "../components/shell.js";
-import { initRoadsDirectory } from "../roads.js";
+import { bootApp } from "../lib/router.js";
 
-mountShell("roads");
-const directory = initRoadsDirectory();
-directory.load();
+bootApp("roads");

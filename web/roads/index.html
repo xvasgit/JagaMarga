@@ -63,7 +63,7 @@
         </section>
 
         <div class="page-body">
-          <!-- Authority Breakdown Strip (derived live from GET /api/map) -->
+          <!-- Single-row Horizontal Breakdown by Road Authority with Search & Filters -->
           <section aria-labelledby="authority-summary-heading">
             <div class="section-subhead">
               <div>
@@ -71,11 +71,156 @@
                   Breakdown by Road Authority
                 </h2>
                 <p class="helper-text" style="margin: 0">
-                  Select an authority card to filter confirmed public spots below.
+                  Search or filter authorities below, then select one to filter confirmed public
+                  spots.
                 </p>
               </div>
+              <div class="header-actions">
+                <button
+                  type="button"
+                  id="btn-auth-prev"
+                  class="btn btn-ghost btn-sm"
+                  aria-label="Scroll authorities left"
+                >
+                  &larr;
+                </button>
+                <button
+                  type="button"
+                  id="btn-auth-next"
+                  class="btn btn-ghost btn-sm"
+                  aria-label="Scroll authorities right"
+                >
+                  &rarr;
+                </button>
+              </div>
             </div>
-            <div id="roads-authority-cards" class="authority-summary-grid" style="margin-top: 0.75rem"></div>
+
+            <div class="channels-controls-bar" style="margin-top: 0.65rem">
+              <input
+                id="auth-breakdown-search"
+                name="auth_breakdown_search"
+                type="search"
+                autocomplete="off"
+                class="input input-sm channels-search-input"
+                placeholder="Search road authority…"
+                aria-label="Search road authority breakdown"
+              />
+
+              <div
+                id="auth-breakdown-filter-group"
+                class="inline-filter-group"
+                role="group"
+                aria-label="Quick authority severity filter"
+              >
+                <button type="button" class="inline-filter-btn is-active" data-auth-filter="all" aria-pressed="true">
+                  All
+                </button>
+                <button type="button" class="inline-filter-btn" data-auth-filter="severe" aria-pressed="false">
+                  Has Severe
+                </button>
+                <button type="button" class="inline-filter-btn" data-auth-filter="moderate" aria-pressed="false">
+                  Has Moderate
+                </button>
+                <button type="button" class="inline-filter-btn" data-auth-filter="minor" aria-pressed="false">
+                  Has Minor
+                </button>
+              </div>
+
+              <div class="channels-dropdown-wrap">
+                <button
+                  type="button"
+                  id="btn-auth-manual-filter"
+                  class="btn btn-secondary btn-sm"
+                  aria-expanded="false"
+                  aria-controls="auth-manual-menu"
+                >
+                  <svg class="icon-sm" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M3 5h18v2l-7 7v5l-4 2v-7L3 7V5Z" fill="currentColor" />
+                  </svg>
+                  <span>Manual Filter</span>
+                  <span id="auth-manual-badge" class="pill pill-warn" hidden>0</span>
+                </button>
+
+                <div
+                  id="auth-manual-menu"
+                  class="channels-dropdown-panel"
+                  role="dialog"
+                  aria-label="Manual authority breakdown filters"
+                  hidden
+                >
+                  <div class="card-inline">
+                    <strong class="filter-dropup-title">Manual Filter</strong>
+                    <button
+                      type="button"
+                      id="btn-close-auth-filter"
+                      class="btn btn-sm btn-ghost"
+                      aria-label="Close manual authority filter"
+                    >
+                      Close
+                    </button>
+                  </div>
+
+                  <div class="field">
+                    <label class="field-label" for="auth-sev-select">Severity presence</label>
+                    <select id="auth-sev-select" name="auth_sev" class="input input-sm">
+                      <option value="all">All authorities</option>
+                      <option value="severe">Has severe spots</option>
+                      <option value="moderate">Has moderate spots</option>
+                      <option value="minor">Has minor spots</option>
+                    </select>
+                  </div>
+
+                  <div class="field">
+                    <label class="field-label" for="auth-sort-select">Sort authorities by</label>
+                    <select id="auth-sort-select" name="auth_sort" class="input input-sm">
+                      <option value="total">Most spots (default)</option>
+                      <option value="severe">Most severe first</option>
+                      <option value="name">Authority name (A–Z)</option>
+                    </select>
+                  </div>
+
+                  <div class="pin-coords-grid" style="margin-top: 0">
+                    <div class="field">
+                      <label class="field-label" for="auth-min-spots">Min spots</label>
+                      <input
+                        id="auth-min-spots"
+                        name="auth_min_spots"
+                        type="number"
+                        inputmode="numeric"
+                        min="0"
+                        step="1"
+                        class="input input-sm"
+                        placeholder="0"
+                      />
+                    </div>
+                    <div class="field">
+                      <label class="field-label" for="auth-max-spots">Max spots</label>
+                      <input
+                        id="auth-max-spots"
+                        name="auth_max_spots"
+                        type="number"
+                        inputmode="numeric"
+                        min="0"
+                        step="1"
+                        class="input input-sm"
+                        placeholder="Any"
+                      />
+                    </div>
+                  </div>
+
+                  <div class="action-row">
+                    <button type="button" id="btn-reset-auth-filter" class="btn btn-sm btn-ghost">
+                      Reset
+                    </button>
+                    <button type="button" id="btn-apply-auth-filter" class="btn btn-sm btn-primary">
+                      Done
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div id="roads-authority-cards" class="authority-summary-strip" style="margin-top: 0.75rem"></div>
           </section>
 
           <!-- Unified Filter & Public Report Cards Deck -->
@@ -134,11 +279,12 @@
             </div>
 
             <div id="roads-cards-grid" class="public-reports-grid"></div>
+            <div id="roads-cards-pagination"></div>
           </section>
 
-          <!-- Road Authority Channel Reference. Keep in step with authority/channels.json -->
-          <section class="card" aria-labelledby="channels-ref-heading">
-            <div class="section-subhead" style="margin-bottom: 0.8rem">
+          <!-- Official Road Authority Channels List with Search, Quick Filter, Manual Filter & Pagination -->
+          <section class="hub-section" aria-labelledby="channels-ref-heading">
+            <div class="section-subhead">
               <div>
                 <h2 id="channels-ref-heading" class="subsection-title">
                   Official Road Authority Channels
@@ -150,38 +296,116 @@
               </div>
             </div>
 
-            <div class="channels-ref-grid">
-              <div class="channel-ref-item">
-                <strong>Dinas Bina Marga DKI Jakarta</strong>
-                <span>City roads in Jakarta</span>
-                <span class="channel-ref-meta">Channels: WhatsApp / JAKI / SP4N-LAPOR</span>
+            <div class="channels-controls-bar">
+              <input
+                id="channels-search"
+                name="channels_search"
+                type="search"
+                autocomplete="off"
+                class="input input-sm channels-search-input"
+                placeholder="Search authority, road, or channel…"
+                aria-label="Search official road authority channels"
+              />
+
+              <div
+                id="channels-filter-group"
+                class="inline-filter-group"
+                role="group"
+                aria-label="Quick channel filter"
+              >
+                <button type="button" class="inline-filter-btn is-active" data-channel-filter="all" aria-pressed="true">
+                  All
+                </button>
+                <button type="button" class="inline-filter-btn" data-channel-filter="whatsapp" aria-pressed="false">
+                  WhatsApp
+                </button>
+                <button type="button" class="inline-filter-btn" data-channel-filter="sp4n" aria-pressed="false">
+                  SP4N-LAPOR
+                </button>
+                <button type="button" class="inline-filter-btn" data-channel-filter="other" aria-pressed="false">
+                  App &amp; Office
+                </button>
               </div>
-              <div class="channel-ref-item">
-                <strong>Kementerian PU</strong>
-                <span>National roads, such as Jalan Transyogi</span>
-                <span class="channel-ref-meta">Channels: WhatsApp / SP4N-LAPOR</span>
-              </div>
-              <div class="channel-ref-item">
-                <strong>Dinas BMPR Provinsi Jawa Barat</strong>
-                <span>Provincial roads, such as Lembang–Ciater–Subang</span>
-                <span class="channel-ref-meta">Channels: Teman Jabar / SP4N-LAPOR</span>
-              </div>
-              <div class="channel-ref-item">
-                <strong>Dinas PUPR Kabupaten Bogor</strong>
-                <span>Other public roads in Gunung Putri</span>
-                <span class="channel-ref-meta">Channel: SP4N-LAPOR</span>
-              </div>
-              <div class="channel-ref-item">
-                <strong>Kota Tangerang Selatan</strong>
-                <span>Jalan Raya Rawa Buntu and Jalan Ciater Barat</span>
-                <span class="channel-ref-meta">Channel: SP4N-LAPOR</span>
-              </div>
-              <div class="channel-ref-item">
-                <strong>Toll Road Operators</strong>
-                <span>Toll roads in the covered areas</span>
-                <span class="channel-ref-meta">Channel: SP4N-LAPOR</span>
+
+              <div class="channels-dropdown-wrap">
+                <button
+                  type="button"
+                  id="btn-channels-manual-filter"
+                  class="btn btn-secondary btn-sm"
+                  aria-expanded="false"
+                  aria-controls="channels-manual-menu"
+                >
+                  <svg class="icon-sm" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M3 5h18v2l-7 7v5l-4 2v-7L3 7V5Z" fill="currentColor" />
+                  </svg>
+                  <span>Manual Filter</span>
+                  <span id="channels-manual-badge" class="pill pill-warn" hidden>0</span>
+                </button>
+
+                <div
+                  id="channels-manual-menu"
+                  class="channels-dropdown-panel"
+                  role="dialog"
+                  aria-label="Manual channel filters"
+                  hidden
+                >
+                  <div class="card-inline">
+                    <strong class="filter-dropup-title">Manual Filter</strong>
+                    <button
+                      type="button"
+                      id="btn-close-channels-filter"
+                      class="btn btn-sm btn-ghost"
+                      aria-label="Close manual channel filter"
+                    >
+                      Close
+                    </button>
+                  </div>
+
+                  <div class="field">
+                    <label class="field-label" for="channels-type-select">Channel type</label>
+                    <select id="channels-type-select" name="channels_type" class="input input-sm">
+                      <option value="all">All channels</option>
+                      <option value="whatsapp">WhatsApp</option>
+                      <option value="sp4n">SP4N-LAPOR</option>
+                      <option value="other">App &amp; Office</option>
+                    </select>
+                  </div>
+
+                  <div class="field">
+                    <label class="field-label" for="channels-region-select">Area / Road level</label>
+                    <select id="channels-region-select" name="channels_region" class="input input-sm">
+                      <option value="all">All areas &amp; levels</option>
+                      <option value="jakarta">DKI Jakarta</option>
+                      <option value="national">National roads</option>
+                      <option value="west_java">West Java &amp; Bogor</option>
+                      <option value="tangsel">Tangerang Selatan</option>
+                      <option value="toll_estate">Toll roads</option>
+                      <option value="nationwide">Nationwide (Local Gov)</option>
+                    </select>
+                  </div>
+
+                  <div class="field">
+                    <label class="field-label" for="channels-sort-select">Sort by</label>
+                    <select id="channels-sort-select" name="channels_sort" class="input input-sm">
+                      <option value="default">Default order</option>
+                      <option value="authority">Authority (A–Z)</option>
+                      <option value="channels">Channels (A–Z)</option>
+                    </select>
+                  </div>
+
+                  <div class="action-row">
+                    <button type="button" id="btn-reset-channels-filter" class="btn btn-sm btn-ghost">
+                      Reset
+                    </button>
+                    <button type="button" id="btn-apply-channels-filter" class="btn btn-sm btn-primary">
+                      Done
+                    </button>
+                  </div>
+                </div>
               </div>
             </div>
+
+            <div id="channels-ref-list"></div>
           </section>
         </div>
       </main>

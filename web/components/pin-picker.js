@@ -1,50 +1,72 @@
-// Reusable Leaflet pin placement widget with labeled offline Latitude & Longitude fallback.
+// Reusable compact Leaflet pin placement widget with explicit Confirm Pin Location
+// and collapsible manual Latitude/Longitude fallback.
 
-import { DEFAULT_MAP_CENTER } from "../lib/dom.js";
+import { DEFAULT_MAP_CENTER, prefersReducedMotion } from "../lib/dom.js";
 
-export function createPinPicker({ spot, registerMap, onSavePin }) {
-  const needsPin = spot.lat == null || (spot.accuracy_m != null && spot.accuracy_m > 15);
+export function createPinPicker({ spot, registerMap, onSavePin, autoExpand }) {
+  const isConfirmedPin = spot.lat != null && spot.lon != null && spot.accuracy_m === 0;
+  const defaultNeedsPin = !isConfirmedPin;
+  const needsPin = autoExpand !== undefined ? autoExpand : defaultNeedsPin;
   const idPrefix = `pin-${spot.id}`;
 
   const wrap = document.createElement("div");
-  wrap.className = "pin-box";
+  wrap.className = `pin-box${isConfirmedPin ? " is-confirmed-pin" : ""}`;
 
   const top = document.createElement("div");
   top.className = "card-inline";
 
   const heading = document.createElement("strong");
-  heading.style.fontSize = "0.88rem";
+  heading.className = "pin-box-heading";
   heading.textContent =
     spot.lat == null
-      ? "Location required: place a pin on the map"
-      : needsPin
-        ? "Check pin location (GPS accuracy > 15 m)"
-        : "Map pin location";
+      ? "Location not set — place pin"
+      : isConfirmedPin
+        ? "Location confirmed"
+        : "Location unconfirmed — confirm pin";
 
   const bodyId = `${idPrefix}-body`;
   const toggleBtn = document.createElement("button");
   toggleBtn.type = "button";
   toggleBtn.className = "btn btn-sm btn-ghost";
-  toggleBtn.textContent = needsPin ? "Hide Map" : "Move Pin";
+  toggleBtn.textContent = needsPin ? "Hide Map" : isConfirmedPin ? "Move Pin" : "Open Map";
   toggleBtn.setAttribute("aria-expanded", String(needsPin));
   toggleBtn.setAttribute("aria-controls", bodyId);
   top.append(heading, toggleBtn);
 
   const body = document.createElement("div");
   body.id = bodyId;
+  body.className = "pin-box-body";
   body.hidden = !needsPin;
 
+  const canvasWrap = document.createElement("div");
+  canvasWrap.className = "map-canvas-wrap";
+
   const canvas = document.createElement("div");
-  canvas.className = "pin-map-canvas";
+  canvas.className = "pin-map-canvas is-map-locked";
   canvas.setAttribute("role", "region");
   canvas.setAttribute("aria-label", "Pin placement map for this spot");
 
+  const lockBtn = document.createElement("button");
+  lockBtn.type = "button";
+  lockBtn.className = "map-lock-btn is-compact";
+  lockBtn.setAttribute("aria-pressed", "false");
+  lockBtn.textContent = "Move / Zoom Map";
+
+  canvasWrap.append(canvas, lockBtn);
+
   const hint = document.createElement("p");
   hint.className = "helper-text";
+  hint.style.margin = "0";
   hint.textContent =
-    "Tap the map, drag the marker, or enter coordinates below, then choose Save Pin Location.";
+    "Tap the map to place the pin, or press Move / Zoom Map to pan and zoom, then press Confirm Pin Location.";
 
-  // Labeled offline/keyboard coordinate fallback
+  // Collapsible offline/keyboard coordinate fallback so the card stays compact
+  const coordsDetails = document.createElement("details");
+  coordsDetails.className = "pin-coords-details";
+  const coordsSummary = document.createElement("summary");
+  coordsSummary.textContent = "Enter coordinates manually";
+  coordsDetails.appendChild(coordsSummary);
+
   const coordsGrid = document.createElement("div");
   coordsGrid.className = "pin-coords-grid";
 
@@ -91,12 +113,12 @@ export function createPinPicker({ spot, registerMap, onSavePin }) {
   lonField.append(lonLabel, lonInput);
 
   coordsGrid.append(latField, lonField);
+  coordsDetails.appendChild(coordsGrid);
 
   const saveBtn = document.createElement("button");
   saveBtn.type = "button";
   saveBtn.className = "btn btn-sm btn-primary";
-  saveBtn.style.marginTop = "0.6rem";
-  saveBtn.textContent = "Save Pin Location";
+  saveBtn.textContent = "Confirm Pin Location";
   saveBtn.disabled = spot.lat == null || spot.lon == null;
 
   let draftLat = spot.lat;
@@ -104,9 +126,30 @@ export function createPinPicker({ spot, registerMap, onSavePin }) {
   let map = null;
   let marker = null;
   let mapMounted = false;
+  let mapInteractive = false;
 
-  const prefersReducedMotion = () =>
-    window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+  function setMapInteractive(enabled) {
+    mapInteractive = enabled;
+    canvas.classList.toggle("is-map-locked", !enabled);
+    if (map) {
+      if (enabled) {
+        map.dragging.enable();
+        map.touchZoom.enable();
+        map.scrollWheelZoom.enable();
+        map.doubleClickZoom.enable();
+      } else {
+        map.dragging.disable();
+        map.touchZoom.disable();
+        map.scrollWheelZoom.disable();
+        map.doubleClickZoom.disable();
+      }
+    }
+    lockBtn.classList.toggle("is-unlocked", enabled);
+    lockBtn.setAttribute("aria-pressed", String(enabled));
+    lockBtn.textContent = enabled ? "Lock Map to Scroll" : "Move / Zoom Map";
+  }
+
+  lockBtn.addEventListener("click", () => setMapInteractive(!mapInteractive));
 
   function syncDraft(lat, lon, { updateInputs = true, updateMarker = false } = {}) {
     draftLat = lat;
@@ -154,8 +197,9 @@ export function createPinPicker({ spot, registerMap, onSavePin }) {
     if (mapMounted) return;
     mapMounted = true;
     if (typeof window.L === "undefined") {
-      canvas.textContent = "Map tiles are unavailable offline. Enter Latitude and Longitude below.";
-      canvas.style.padding = "1rem";
+      canvas.textContent = "Map tiles are unavailable offline. Enter coordinates below.";
+      canvas.style.padding = "0.75rem";
+      coordsDetails.open = true;
       return;
     }
 
@@ -163,14 +207,20 @@ export function createPinPicker({ spot, registerMap, onSavePin }) {
     const startLon = spot.lon ?? DEFAULT_MAP_CENTER[1];
     const startZoom = spot.lat != null ? 16 : 12;
 
-    map = window.L.map(canvas, { preferCanvas: true, keyboard: true }).setView(
-      [startLat, startLon],
-      startZoom,
-    );
+    map = window.L.map(canvas, {
+      preferCanvas: true,
+      keyboard: true,
+      dragging: false,
+      touchZoom: false,
+      scrollWheelZoom: false,
+      doubleClickZoom: false,
+      boxZoom: false,
+    }).setView([startLat, startLon], startZoom);
     window.L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
       attribution: "&copy; OpenStreetMap contributors",
       maxZoom: 19,
     }).addTo(map);
+    setMapInteractive(mapInteractive);
 
     if (spot.lat != null && spot.lon != null) {
       syncDraft(spot.lat, spot.lon, { updateInputs: true, updateMarker: true });
@@ -192,7 +242,7 @@ export function createPinPicker({ spot, registerMap, onSavePin }) {
   toggleBtn.addEventListener("click", () => {
     body.hidden = !body.hidden;
     const expanded = !body.hidden;
-    toggleBtn.textContent = expanded ? "Hide Map" : "Move Pin";
+    toggleBtn.textContent = expanded ? "Hide Map" : isConfirmedPin ? "Move Pin" : "Open Map";
     toggleBtn.setAttribute("aria-expanded", String(expanded));
     if (expanded) {
       initMapIfNeeded();
@@ -200,7 +250,11 @@ export function createPinPicker({ spot, registerMap, onSavePin }) {
     }
   });
 
-  body.append(canvas, hint, coordsGrid, saveBtn);
+  const pinActionRow = document.createElement("div");
+  pinActionRow.className = "pin-action-row";
+  pinActionRow.append(hint, saveBtn);
+
+  body.append(canvasWrap, pinActionRow, coordsDetails);
   wrap.append(top, body);
 
   if (needsPin) {
