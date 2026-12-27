@@ -4,8 +4,7 @@
 
 **Photograph a damaged road. Get a report ready to send to the authority that manages it.**
 
-[**Open the app**](https://jagamarga-production.up.railway.app) · [How it works](#how-it-works) · [Results](#results) · [Run it yourself](#run-it)
-<!-- TODO: add the demo video link to the line above -->
+[**Open the app**](https://jagamarga-production.up.railway.app) · [**Watch the demo**](https://www.youtube.com/watch?v=WgqvAo1KtTQ) (2:17) · [How it works](#how-it-works) · [Results](#results) · [Run it yourself](#run-it)
 
 JagaMarga is a mobile web app for reporting potholes. AI finds the potholes in a photo or a short video, code works out which authority manages the road, and the user sends the report through the official channel.
 
