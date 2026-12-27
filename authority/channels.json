@@ -14,6 +14,26 @@
     "west_java_pu": [
       "teman_jabar",
       "sp4n_lapor"
+    ],
+    "toll_jasa_marga": [
+      "toll_jasa_marga_call",
+      "sp4n_lapor"
+    ],
+    "toll_hutama_karya": [
+      "toll_hutama_karya_call",
+      "sp4n_lapor"
+    ],
+    "toll_citra_waspphutowa": [
+      "toll_citra_waspphutowa_call",
+      "sp4n_lapor"
+    ],
+    "toll_marga_lingkar_jakarta": [
+      "toll_marga_lingkar_jakarta_call",
+      "sp4n_lapor"
+    ],
+    "toll_cimanggis_cibitung_tollways": [
+      "toll_cimanggis_cibitung_tollways_call",
+      "sp4n_lapor"
     ]
   },
   "lapor_institutions": {
@@ -115,6 +135,76 @@
       "source": "https://temanjabar.jabarprov.go.id/#public-report-section",
       "checked_on": "2026-12-26",
       "verified": true
+    },
+    "toll_jasa_marga_call": {
+      "name": "Jasa Marga call center",
+      "type": "office",
+      "contact": "133",
+      "guide": [
+        "Do not stop on the toll road to call or to take photos.",
+        "Call 133 and read the report. Mention the toll road, the direction and the nearest kilometer marker.",
+        "If 133 does not work, call 14080.",
+        "Come back here and mark the report as sent. If you get a report number, enter it."
+      ],
+      "source": "https://bpjt.pu.go.id/daftar-ruas-jalan-tol-dan-bujt/",
+      "checked_on": null,
+      "verified": false
+    },
+    "toll_hutama_karya_call": {
+      "name": "Hutama Karya call center",
+      "type": "office",
+      "contact": "0813-3992-3990",
+      "guide": [
+        "Do not stop on the toll road to call or to take photos.",
+        "Call 0813-3992-3990 and read the report. Mention the toll road, the direction and the nearest kilometer marker.",
+        "This number is for JORR S (Pondok Pinang - TMII). For the Tanjung Priok access toll road, call 150700.",
+        "Come back here and mark the report as sent. If you get a report number, enter it."
+      ],
+      "source": "https://bpjt.pu.go.id/daftar-ruas-jalan-tol-dan-bujt/",
+      "checked_on": null,
+      "verified": false
+    },
+    "toll_citra_waspphutowa_call": {
+      "name": "Depok - Antasari toll road call center",
+      "type": "office",
+      "contact": "021-2780888",
+      "guide": [
+        "Do not stop on the toll road to call or to take photos.",
+        "Call 021-2780888 and read the report. Mention the toll road, the direction and the nearest kilometer marker.",
+        "If it does not work, call the office of PT Citra Waspphutowa at 021-65306930.",
+        "Come back here and mark the report as sent. If you get a report number, enter it."
+      ],
+      "source": "https://bpjt.pu.go.id/daftar-ruas-jalan-tol-dan-bujt/",
+      "checked_on": null,
+      "verified": false
+    },
+    "toll_marga_lingkar_jakarta_call": {
+      "name": "JORR W2 Utara toll road call center",
+      "type": "office",
+      "contact": "14080",
+      "guide": [
+        "Do not stop on the toll road to call or to take photos.",
+        "Call 14080 and read the report. Mention the toll road, the direction and the nearest kilometer marker.",
+        "If it does not work, call the office of PT Marga Lingkar Jakarta at 021-7453105.",
+        "Come back here and mark the report as sent. If you get a report number, enter it."
+      ],
+      "source": "https://bpjt.pu.go.id/daftar-ruas-jalan-tol-dan-bujt/",
+      "checked_on": null,
+      "verified": false
+    },
+    "toll_cimanggis_cibitung_tollways_call": {
+      "name": "Cimanggis - Cibitung toll road call center",
+      "type": "office",
+      "contact": "14050",
+      "guide": [
+        "Do not stop on the toll road to call or to take photos.",
+        "Call 14050 and read the report. Mention the toll road, the direction and the nearest kilometer marker.",
+        "If it does not work, call the office of PT Cimanggis Cibitung Tollways at 021-29941149.",
+        "Come back here and mark the report as sent. If you get a report number, enter it."
+      ],
+      "source": "https://bpjt.pu.go.id/daftar-ruas-jalan-tol-dan-bujt/",
+      "checked_on": null,
+      "verified": false
     },
     "estate_office": {
       "name": "Estate management office",
