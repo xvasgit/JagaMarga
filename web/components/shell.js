@@ -58,18 +58,22 @@ export function mountShell(activeRoute, { onNavigate } = {}) {
             <span class="rail-logo-badge" aria-hidden="true">${iconSvg(ICONS.brand, "icon-brand")}</span>
             <span class="rail-brand-text" translate="no">JagaMarga</span>
           </a>
-          <button
-            type="button"
-            id="btn-rail-toggle"
-            class="rail-edge-toggle"
-            aria-label="Show feature labels"
-            aria-expanded="false"
-            aria-controls="side-rail-nav"
-            title="Show feature labels"
-          >
-            ${iconSvg(ICONS.chevronRight, "rail-edge-chevron")}
-          </button>
         </div>
+
+        <button
+          type="button"
+          id="btn-rail-toggle"
+          class="rail-edge-toggle"
+          aria-label="Show feature labels"
+          aria-expanded="false"
+          aria-controls="side-rail-nav"
+          title="Show feature labels"
+        >
+          <svg class="rail-edge-tab-bg" viewBox="0 0 24 72" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M0 0 C0 7 21 12 22 22 L22 50 C21 60 0 65 0 72 Z" fill="currentColor" />
+          </svg>
+          ${iconSvg(ICONS.chevronRight, "rail-edge-chevron")}
+        </button>
 
         <nav id="side-rail-nav" class="rail-nav" aria-label="Dashboard sections">
           <span id="rail-active-indicator" class="rail-active-indicator" aria-hidden="true"></span>
@@ -135,7 +139,7 @@ export function mountShell(activeRoute, { onNavigate } = {}) {
               <span class="brand-mark" aria-hidden="true">${iconSvg(ICONS.brand, "icon-brand")}</span>
               <span class="brand-copy">
                 <span class="brand-title" translate="no">JagaMarga</span>
-                <span class="brand-subtitle">Jakarta &amp; Gunung Putri</span>
+                <span class="brand-subtitle">Greater Jakarta</span>
               </span>
             </a>
           </div>

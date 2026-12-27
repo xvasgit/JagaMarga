@@ -1783,6 +1783,22 @@
   gap: 0.35rem;
 }
 
+.spot-severity-box {
+  padding: 0.65rem 0.8rem;
+  border-radius: var(--radius-sm);
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  gap: 0.55rem;
+}
+
+.spot-severity-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
 .sev-inline {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -1815,6 +1831,47 @@
   background-color: var(--primary);
   border-color: var(--primary);
   color: #ffffff;
+}
+
+.question-box {
+  padding: 0.85rem 0.95rem;
+  border-radius: var(--radius);
+  background: var(--info-bg);
+  border: 1px solid rgba(29, 78, 216, 0.24);
+  border-left: 4px solid var(--info-solid);
+  color: var(--info-text);
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.question-eyebrow {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--info-solid);
+}
+
+.question-text {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.question-hint {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.question-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-top: 0.2rem;
 }
 
 .pin-box {

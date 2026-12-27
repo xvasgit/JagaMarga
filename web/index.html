@@ -27,7 +27,38 @@
   <body>
     <a href="#main-content" class="skip-link">Skip to main content</a>
     <div class="app-shell">
-      <div id="shell-header"></div>
+      <div id="shell-header" class="shell-skeleton" aria-hidden="true">
+        <aside class="side-rail">
+          <div class="rail-brand-row">
+            <div class="rail-brand-link">
+              <span class="rail-logo-badge"><span class="skeleton skel-rail-ico"></span></span>
+            </div>
+          </div>
+          <div class="rail-nav">
+            <span class="rail-link"><span class="rail-icon-wrap"><span class="skeleton skel-rail-ico"></span></span></span>
+            <span class="rail-link"><span class="rail-icon-wrap"><span class="skeleton skel-rail-ico"></span></span></span>
+            <span class="rail-link"><span class="rail-icon-wrap"><span class="skeleton skel-rail-ico"></span></span></span>
+            <span class="rail-link"><span class="rail-icon-wrap"><span class="skeleton skel-rail-ico"></span></span></span>
+            <span class="rail-link"><span class="rail-icon-wrap"><span class="skeleton skel-rail-ico"></span></span></span>
+          </div>
+        </aside>
+        <header class="topbar">
+          <div class="topbar-inner">
+            <div class="topbar-left">
+              <div class="brand-btn">
+                <span class="skeleton skel-brand-mark"></span>
+                <span class="brand-copy" style="gap: 4px">
+                  <span class="skeleton skel-line" style="width: 96px; height: 15px"></span>
+                  <span class="skeleton skel-line" style="width: 82px; height: 11px"></span>
+                </span>
+              </div>
+            </div>
+            <div class="topbar-right">
+              <span class="skeleton skel-pill" style="width: 98px; height: 26px"></span>
+            </div>
+          </div>
+        </header>
+      </div>
 
       <main id="main-content" class="main-content is-full-bleed" tabindex="-1">
         <!-- Clean Full-bleed Page Context Band (separated from map filter controls) -->
@@ -36,7 +67,7 @@
             <div class="flow-bar">
               <span class="scope-chip is-private">
                 <span class="scope-chip-dot" aria-hidden="true"></span>
-                <span>Public Map — Jakarta &amp; Gunung Putri</span>
+                <span>Public Map — Greater Jakarta</span>
               </span>
               <span id="map-count" class="scope-chip" role="status" aria-live="polite">
                 Loading confirmed spots…
@@ -76,7 +107,7 @@
                   id="public-map-canvas"
                   class="public-map-canvas is-map-locked"
                   role="region"
-                  aria-label="Interactive map of confirmed potholes in Jakarta and Gunung Putri"
+                  aria-label="Interactive map of confirmed potholes in Greater Jakarta"
                 ></div>
                 <button
                   type="button"
@@ -246,7 +277,18 @@
         </div>
       </main>
 
-      <div id="shell-mobile-nav"></div>
+      <div id="shell-mobile-nav" class="shell-skeleton" aria-hidden="true">
+        <nav class="mobile-nav">
+          <span class="mobile-nav-btn"><span class="skeleton skel-mobile-ico"></span><span class="skeleton skel-mobile-lbl"></span></span>
+          <span class="mobile-nav-btn"><span class="skeleton skel-mobile-ico"></span><span class="skeleton skel-mobile-lbl"></span></span>
+          <div class="mobile-fab-slot">
+            <span class="mobile-fab-btn"><span class="skeleton skel-rail-ico"></span></span>
+            <span class="skeleton skel-mobile-lbl" style="margin-top: 4px"></span>
+          </div>
+          <span class="mobile-nav-btn"><span class="skeleton skel-mobile-ico"></span><span class="skeleton skel-mobile-lbl"></span></span>
+          <span class="mobile-nav-btn"><span class="skeleton skel-mobile-ico"></span><span class="skeleton skel-mobile-lbl"></span></span>
+        </nav>
+      </div>
     </div>
 
     <script

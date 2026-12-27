@@ -66,24 +66,32 @@ function getStatusBadgeMeta(spot, isLocked) {
       cls: "pill-ok",
     };
   }
-  if (spot.status === "confirmed" && !isLocationConfirmed(spot)) {
+  if (spot.status === "confirmed" && (!isLocationConfirmed(spot) || spot.authority?.question)) {
     return {
       key: "pending",
-      label: "Confirm location",
-      bannerTitle: "Waiting for location confirmation",
-      bannerHint: "Press Confirm Pin Location below to finish confirming this pothole.",
+      label: spot.authority?.question ? "Authority check" : "Confirm location",
+      bannerTitle: spot.authority?.question
+        ? "Waiting for road authority check"
+        : "Waiting for location confirmation",
+      bannerHint: spot.authority?.question
+        ? "Answer the Road Authority Check below (Yes / No / Not sure) so we route to the right agency."
+        : "Press Confirm Pin Location below to finish confirming this pothole.",
       cls: "pill-warn",
     };
   }
   return {
     key: "pending",
     label: "Waiting confirmation",
-    bannerTitle: isLocationConfirmed(spot)
-      ? "Location confirmed — waiting for spot confirmation"
-      : "Waiting for confirmation",
-    bannerHint: isLocationConfirmed(spot)
-      ? "Choose severity and press Confirm Spot at the bottom to confirm this pothole."
-      : "Choose severity, confirm the map pin location, then press Confirm Spot below.",
+    bannerTitle: !isLocationConfirmed(spot)
+      ? "Waiting for confirmation"
+      : spot.authority?.question
+        ? "Location confirmed — answer road authority check"
+        : "Location confirmed — review AI severity",
+    bannerHint: !isLocationConfirmed(spot)
+      ? "Confirm the map pin location, check the AI severity estimate, then tap Correct below."
+      : spot.authority?.question
+        ? "Answer the Road Authority Check below, then tap Correct at the bottom."
+        : "Review the AI severity estimate, tap Change severity if needed, or tap Correct.",
     cls: "pill-warn",
   };
 }
@@ -205,6 +213,7 @@ export function createSpotCard({
   registerMap,
   onPatch,
   onSavePin,
+  onAnswerQuestion,
   onSeverityChange,
   onRemove,
   onWarn,
@@ -272,9 +281,11 @@ export function createSpotCard({
 
   const authLine = document.createElement("p");
   authLine.className = "spot-meta-line";
-  authLine.textContent = spot.authority?.name
-    ? formatAuthority(spot.authority)
-    : "Authority will be assigned once location pin is confirmed";
+  authLine.textContent = spot.authority?.question
+    ? "Road authority check needed below"
+    : spot.authority?.name
+      ? formatAuthority(spot.authority)
+      : "Authority will be assigned once location pin is confirmed";
 
   const coordLine = document.createElement("p");
   coordLine.className = "spot-meta-line coord-mono";
@@ -306,26 +317,57 @@ export function createSpotCard({
     return card;
   }
 
-  // 4. Severity selector (updates in-place with zero flicker)
+  // 4. Auto-assigned AI severity display + expandable Change Severity selector
   let selectedSeverity = spot.severity_final ?? spot.severity_ai ?? null;
+  let severityEditorOpen = selectedSeverity == null;
+
   const sevField = document.createElement("div");
-  sevField.className = "field";
+  sevField.className = "field spot-severity-box";
+
+  const sevSummaryRow = document.createElement("div");
+  sevSummaryRow.className = "spot-severity-summary";
 
   const sevLabelId = `sev-label-${spot.id}`;
   const sevLabel = document.createElement("span");
   sevLabel.id = sevLabelId;
   sevLabel.className = "field-label";
-  sevLabel.textContent =
-    spot.severity_ai == null && spot.severity_final == null
-      ? "Severity (required)"
-      : spot.severity_ai
-        ? `Severity — AI estimate: ${spot.severity_ai}`
-        : "Severity";
+
+  const sevValuePill = document.createElement("span");
+  sevValuePill.className = "pill pill-neutral";
+
+  function syncSeveritySummary() {
+    if (!selectedSeverity) {
+      sevLabel.textContent = "Severity (AI unavailable — choose one)";
+      sevValuePill.className = "pill pill-warn";
+      sevValuePill.textContent = "Not set";
+      return;
+    }
+    const sevTitle = selectedSeverity[0].toUpperCase() + selectedSeverity.slice(1);
+    const pillTone =
+      selectedSeverity === "severe"
+        ? "pill-err"
+        : selectedSeverity === "moderate"
+          ? "pill-warn"
+          : "pill-info";
+    sevValuePill.className = `pill ${pillTone}`;
+    sevValuePill.textContent = sevTitle;
+    if (spot.severity_ai && selectedSeverity === spot.severity_ai) {
+      sevLabel.textContent = "Severity (assigned by AI)";
+    } else if (spot.severity_ai) {
+      sevLabel.textContent = `Severity (changed from AI: ${spot.severity_ai})`;
+    } else {
+      sevLabel.textContent = "Severity";
+    }
+  }
+
+  sevSummaryRow.append(sevLabel, sevValuePill);
 
   const sevGroup = document.createElement("div");
+  sevGroup.id = `sev-group-${spot.id}`;
   sevGroup.className = "sev-inline";
   sevGroup.setAttribute("role", "radiogroup");
   sevGroup.setAttribute("aria-labelledby", sevLabelId);
+  sevGroup.hidden = !severityEditorOpen;
 
   function setActiveSeverityButton(level) {
     selectedSeverity = level;
@@ -334,6 +376,7 @@ export function createSpotCard({
       sibling.classList.toggle("is-active", active);
       sibling.setAttribute("aria-checked", String(active));
     }
+    syncSeveritySummary();
   }
 
   for (const level of ["minor", "moderate", "severe"]) {
@@ -357,7 +400,8 @@ export function createSpotCard({
     });
     sevGroup.appendChild(btn);
   }
-  sevField.append(sevLabel, sevGroup);
+  syncSeveritySummary();
+  sevField.append(sevSummaryRow, sevGroup);
   body.appendChild(sevField);
 
   // 5. Location Pin Picker (shared across spots on the same photo)
@@ -380,17 +424,71 @@ export function createSpotCard({
   }
   body.appendChild(pinPicker);
 
-  // 6. Action row at the VERY BOTTOM: Confirm Spot (requires BOTH severity + confirmed location + popup)
+  // 5b. Road Authority Disambiguation Question ("inside the toll road?" / "on this road?")
+  // Shown whenever the backend detects the pin is close to a toll road or main road.
+  let questionBox = null;
+  if (spot.authority?.question) {
+    questionBox = document.createElement("div");
+    questionBox.className = "question-box";
+    questionBox.setAttribute("role", "region");
+    questionBox.setAttribute("aria-label", "Road authority check");
+
+    const qEyebrow = document.createElement("span");
+    qEyebrow.className = "question-eyebrow";
+    qEyebrow.textContent =
+      spot.authority.question.type === "on_toll"
+        ? "Road Authority Check · Toll Road"
+        : "Road Authority Check · Main Road";
+
+    const qText = document.createElement("p");
+    qText.className = "question-text";
+    qText.textContent = spot.authority.question.text;
+
+    const qHint = document.createElement("p");
+    qHint.className = "question-hint";
+    qHint.textContent =
+      "This pin is near a toll or main road. Answer once so your report goes to the right agency.";
+
+    const qActions = document.createElement("div");
+    qActions.className = "question-actions";
+
+    const answers = [
+      ["yes", "Yes", "btn-primary"],
+      ["no", "No", "btn-secondary"],
+      ["unknown", "Not sure", "btn-ghost"],
+    ];
+    for (const [value, label, cls] of answers) {
+      const ansBtn = document.createElement("button");
+      ansBtn.type = "button";
+      ansBtn.className = `btn btn-sm ${cls}`;
+      ansBtn.textContent = label;
+      ansBtn.addEventListener("click", () => {
+        for (const sibling of qActions.querySelectorAll("button")) sibling.disabled = true;
+        (
+          onAnswerQuestion ??
+          ((s, a) => onPatch(s, { answer: a }, "Road authority updated."))
+        )(spot, value);
+      });
+      qActions.appendChild(ansBtn);
+    }
+
+    questionBox.append(qEyebrow, qText, qHint, qActions);
+    body.appendChild(questionBox);
+  }
+
+  // 6. Action row at the VERY BOTTOM: Correct, Change severity, Not a pothole
   const actionRow = document.createElement("div");
   actionRow.className = "action-row spot-bottom-actions";
 
-  if (spot.status !== "confirmed") {
+  if (spot.status !== "confirmed" && spot.status !== "rejected") {
     const confirmBtn = document.createElement("button");
     confirmBtn.type = "button";
     confirmBtn.className = "btn btn-ok";
-    confirmBtn.textContent = "Confirm Spot";
+    confirmBtn.textContent = "Correct";
     confirmBtn.addEventListener("click", async () => {
       if (!selectedSeverity) {
+        severityEditorOpen = true;
+        sevGroup.hidden = false;
         onWarn("Choose Minor, Moderate, or Severe before confirming this spot.");
         sevGroup.scrollIntoView({ behavior: "smooth", block: "nearest" });
         return;
@@ -404,13 +502,18 @@ export function createSpotCard({
         pinPicker.scrollIntoView({ behavior: "smooth", block: "nearest" });
         return;
       }
+      if (spot.authority?.question) {
+        onWarn("Answer the Road Authority Check question above (Yes, No, or Not sure) before confirming this spot.");
+        questionBox?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        return;
+      }
       const sevTitle = selectedSeverity[0].toUpperCase() + selectedSeverity.slice(1);
       const roadTitle = spot.road_name || "Selected location";
       const authTitle = spot.authority?.name || "Local road authority";
       const ok = await confirmDialog({
         title: `Confirm Spot #${index + 1}?`,
-        message: `Severity: ${sevTitle} · Road: ${roadTitle} · Authority: ${authTitle}. Confirm this pothole spot to include it in your official report?`,
-        confirmLabel: "Confirm Spot",
+        message: `Severity: ${sevTitle} · Road: ${roadTitle} · Authority: ${authTitle}. Mark this pothole spot as correct for your official report?`,
+        confirmLabel: "Correct",
         cancelLabel: "Cancel",
         tone: "ok",
       });
@@ -424,11 +527,30 @@ export function createSpotCard({
     actionRow.appendChild(confirmBtn);
   }
 
+  if (spot.status !== "rejected") {
+    const changeSevBtn = document.createElement("button");
+    changeSevBtn.type = "button";
+    changeSevBtn.className = "btn btn-secondary";
+    changeSevBtn.setAttribute("aria-controls", sevGroup.id);
+    changeSevBtn.setAttribute("aria-expanded", String(severityEditorOpen));
+    changeSevBtn.textContent = severityEditorOpen ? "Hide Severity" : "Change severity";
+    changeSevBtn.addEventListener("click", () => {
+      severityEditorOpen = !severityEditorOpen;
+      sevGroup.hidden = !severityEditorOpen;
+      changeSevBtn.setAttribute("aria-expanded", String(severityEditorOpen));
+      changeSevBtn.textContent = severityEditorOpen ? "Hide Severity" : "Change severity";
+      if (severityEditorOpen) {
+        sevField.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+    });
+    actionRow.appendChild(changeSevBtn);
+  }
+
   if (spot.status === "pending" && spot.source !== "user") {
     const rejectBtn = document.createElement("button");
     rejectBtn.type = "button";
     rejectBtn.className = "btn btn-ghost";
-    rejectBtn.textContent = "Not a Pothole";
+    rejectBtn.textContent = "Not a pothole";
     rejectBtn.addEventListener("click", () =>
       onPatch(spot, { status: "rejected" }, `Spot #${index + 1} dismissed.`),
     );

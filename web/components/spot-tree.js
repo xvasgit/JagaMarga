@@ -8,6 +8,7 @@ export function spotRowStatus(spot, isLocked) {
   if (isLocked) return { label: "Sent (locked)", cls: "pill-info" };
   if (spot.status === "rejected") return { label: "Dismissed", cls: "pill-neutral" };
   if (isSpotFullyConfirmed(spot)) return { label: "Confirmed", cls: "pill-ok" };
+  if (spot.authority?.question) return { label: "Authority check", cls: "pill-warn" };
   if (isLocationConfirmed(spot)) return { label: "Confirm spot", cls: "pill-warn" };
   return { label: "Waiting", cls: "pill-warn" };
 }

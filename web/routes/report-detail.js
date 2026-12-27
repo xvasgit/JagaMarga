@@ -6,6 +6,7 @@ import {
   createReports,
   currentTrip,
   deleteReport,
+  deleteSpot,
   getTrip,
   patchReport,
   photoUrl,
@@ -380,61 +381,96 @@ export function mount(shell) {
       cardBody.appendChild(ticketNote);
     }
 
-    if (report.status === "sent") {
-      const delBtn = document.createElement("button");
-      delBtn.type = "button";
-      delBtn.className = "btn btn-danger btn-delete-report";
-      delBtn.innerHTML =
-        '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">' +
-        '<path d="M9 3h6l1 2h4v2H4V5h4l1-2Zm1 6h2v9h-2V9Zm4 0h2v9h-2V9ZM6 7h12l-1 13a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2L6 7Z" fill="currentColor"/>' +
-        "</svg><span>Delete Report</span>";
+    const isDraft = report.status !== "sent";
+    const delBtn = document.createElement("button");
+    delBtn.type = "button";
+    delBtn.className = "btn btn-danger btn-delete-report";
+    const delLabel = isDraft ? "Delete Draft Report" : "Delete Report";
+    delBtn.innerHTML =
+      '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">' +
+      '<path d="M9 3h6l1 2h4v2H4V5h4l1-2Zm1 6h2v9h-2V9Zm4 0h2v9h-2V9ZM6 7h12l-1 13a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2L6 7Z" fill="currentColor"/>' +
+      `</svg><span>${delLabel}</span>`;
 
-      delBtn.addEventListener("click", async () => {
-        const ok = await confirmDialog({
-          title: isPastTrip ? "Delete Past Report?" : "Delete Report?",
-          message: DELETE_REPORT_QUESTION,
-          confirmLabel: "Delete Report",
-          cancelLabel: "Cancel",
-          tone: "danger",
-        });
-        if (!ok) return;
-        delBtn.disabled = true;
-        try {
-          if (isPastTrip) {
+    delBtn.addEventListener("click", async () => {
+      const ok = await confirmDialog({
+        title: isDraft
+          ? "Delete Draft Report?"
+          : isPastTrip
+            ? "Delete Past Report?"
+            : "Delete Report?",
+        message: isDraft
+          ? "Delete this draft report along with its spot(s) and photo(s)? They will also leave the public map. This cannot be undone."
+          : DELETE_REPORT_QUESTION,
+        confirmLabel: delLabel,
+        cancelLabel: "Cancel",
+        tone: "danger",
+      });
+      if (!ok) return;
+      delBtn.disabled = true;
+      try {
+        if (isDraft) {
+          // Backend deletes draft reports automatically when their spots are deleted via DELETE /api/spots/{id}.
+          let tripDeleted = false;
+          const spotIds = [...(report.spot_ids ?? [])];
+          for (const spotId of spotIds) {
             try {
-              await deleteReport(report.id, pastTripRecord.token);
+              const res = await deleteSpot(spotId);
+              if (res?.trip_deleted) {
+                tripDeleted = true;
+                break;
+              }
             } catch (error) {
               if (error.status !== 404) throw error;
             }
-            const kept = loadCachedReports(pastTripRecord.trip_id).filter((r) => r.id !== report.id);
-            if (kept.some((r) => r.status === "sent")) saveCachedReports(pastTripRecord.trip_id, kept);
-            else forgetTrip(pastTripRecord.trip_id);
-          } else {
-            const { trip_deleted: tripDeleted } = await deleteReport(report.id);
-            if (tripDeleted) {
-              forgetTrip(activeTrip.id);
-              clearSavedTripSession();
-              shell.updateTripBadges(0);
-            } else {
-              const remaining = loadCachedReports(activeTrip.id).filter((r) => r.id !== report.id);
-              saveCachedReports(activeTrip.id, remaining);
-              const deletedSpotSet = new Set(report.spot_ids ?? []);
-              const freshTrip = await getTrip(activeTrip.id).catch(() => ({
-                ...activeTrip,
-                spots: (activeTrip.spots ?? []).filter((s) => !deletedSpotSet.has(s.id)),
-              }));
-              shell.updateTripBadges(countActionNeeded(freshTrip, remaining));
-            }
           }
-          shell.refreshApiHealth();
-          shell.navigate("/reports/");
-        } catch (error) {
-          setFeedback(`Could not delete the report: ${error.message}`, "err");
-          delBtn.disabled = false;
+          if (tripDeleted) {
+            forgetTrip(activeTrip.id);
+            clearSavedTripSession();
+            shell.updateTripBadges(0);
+          } else {
+            const remaining = loadCachedReports(activeTrip.id).filter((r) => r.id !== report.id);
+            saveCachedReports(activeTrip.id, remaining);
+            const deletedSpotSet = new Set(spotIds);
+            const freshTrip = await getTrip(activeTrip.id).catch(() => ({
+              ...activeTrip,
+              spots: (activeTrip.spots ?? []).filter((s) => !deletedSpotSet.has(s.id)),
+            }));
+            shell.updateTripBadges(countActionNeeded(freshTrip, remaining));
+          }
+        } else if (isPastTrip) {
+          try {
+            await deleteReport(report.id, pastTripRecord.token);
+          } catch (error) {
+            if (error.status !== 404) throw error;
+          }
+          const kept = loadCachedReports(pastTripRecord.trip_id).filter((r) => r.id !== report.id);
+          if (kept.some((r) => r.status === "sent")) saveCachedReports(pastTripRecord.trip_id, kept);
+          else forgetTrip(pastTripRecord.trip_id);
+        } else {
+          const { trip_deleted: tripDeleted } = await deleteReport(report.id);
+          if (tripDeleted) {
+            forgetTrip(activeTrip.id);
+            clearSavedTripSession();
+            shell.updateTripBadges(0);
+          } else {
+            const remaining = loadCachedReports(activeTrip.id).filter((r) => r.id !== report.id);
+            saveCachedReports(activeTrip.id, remaining);
+            const deletedSpotSet = new Set(report.spot_ids ?? []);
+            const freshTrip = await getTrip(activeTrip.id).catch(() => ({
+              ...activeTrip,
+              spots: (activeTrip.spots ?? []).filter((s) => !deletedSpotSet.has(s.id)),
+            }));
+            shell.updateTripBadges(countActionNeeded(freshTrip, remaining));
+          }
         }
-      });
-      cardBody.appendChild(delBtn);
-    }
+        shell.refreshApiHealth();
+        shell.navigate("/reports/");
+      } catch (error) {
+        setFeedback(`Could not delete the report: ${error.message}`, "err");
+        delBtn.disabled = false;
+      }
+    });
+    cardBody.appendChild(delBtn);
 
     card.append(head, cardBody);
     containerEl.appendChild(card);
