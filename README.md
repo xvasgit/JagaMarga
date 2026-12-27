@@ -31,7 +31,7 @@ JagaMarga is made for motorcyclists and drivers who pass the same damaged roads 
 
 ### Try it
 
-Open the [app](https://jagamarga-production.up.railway.app) on a phone, tap **Report a Pothole**, and allow the camera and the precise location. On a computer, upload a road photo or video and place the pin yourself. There is nothing to install and no account to create.
+Open the [app](https://jagamarga-production.up.railway.app) on a phone, tap **Report a Pothole**, and allow the camera and the precise location. On a computer, tap **Try with a Sample** on the report page. It uses our photo of a real pothole and the place where it was taken, so you can try it from any country. You can also upload a road photo or video and place the pin yourself. There is nothing to install and no account to create.
 
 Confirmed potholes are public, with their exact location. Please do not send test reports to the authorities.
 
@@ -84,7 +84,6 @@ How to read this:
 - **Local roads.** The public list of local roads in our test area does not say who manages each one, so those results are labelled "Probably".
 - **Channels.** The contacts were seen at official sources, but no report was sent to test them. Call centers of five toll operators are collected but not confirmed, so the app still sends toll road reports to SP4N-LAPOR.
 - **Videos.** A video gets only one location: where the phone is when the user taps Analyze. Potholes later than 10 seconds into the video need a pin placed by hand, and the earlier ones need a check. The field test with video was done before this version.
-- **Sample photo.** "Try with a Sample" does not work yet, because the photo is still missing.
 - **False reports.** New trips are limited per day and the team can remove false spots, but nobody checks spots before they appear.
 
 ## Privacy
