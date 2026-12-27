@@ -2,7 +2,7 @@
 
 ForgeHacks December 2026, track AI for Social Good. Team: Adit, Arif, Mike, Razqa. Tasks are in [PLAN.md](PLAN.md).
 
-This document describes the **target design**. The status table in [README.md](README.md#status) shows which parts are still placeholders.
+This document describes the **target design**. [Results](README.md#results) and [Limits](README.md#limits) in the README show what is measured and what is missing.
 
 ## 1. Decisions
 

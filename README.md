@@ -1,35 +1,100 @@
 # JagaMarga
 
-JagaMarga is a mobile web app for reporting potholes. Users photograph or record a damaged road. The app finds the potholes, works out which authority manages the road, and prepares a report that users send themselves through the official channel.
+**Photograph a damaged road. Get a report ready to send to the authority that manages it.**
 
-**Where it works:** the working MVP is tested in Jakarta and West Java (Jawa Barat). Photos, detection and reports do not depend on the place, but the road authority is only known where we have road data: [these areas and roads](ARCHITECTURE.md#1-decisions). Elsewhere the app says that the authority is unknown, suggests the city or regency, and prepares the report for SP4N-LAPOR, the national complaint channel.
+[**Open the app**](https://jagamarga-production.up.railway.app) · [How it works](#how-it-works) · [Results](#results) · [Run it yourself](#run-it)
+<!-- TODO: add the demo video link to the line above -->
+
+<!-- TODO: docs/images/hero.jpg, a phone in front of a real pothole -->
+
+JagaMarga is a mobile web app for reporting potholes. AI finds the potholes in a photo or a short trip recording, code works out which authority manages the road, and the user sends the report through the official channel.
 
 Built for ForgeHacks December 2026, track **AI for Social Good**.
 
 ## Why
 
-Official complaint channels exist, but people must report potholes one by one and often do not know who manages the road. A single road can change manager along the way. JagaMarga turns one trip into a separate report for each authority, with a reason that can be checked.
+Indonesia has official channels for road complaints. But people must report potholes one by one, and often do not know who manages the road: a toll operator, the ministry, the province or the local government. One road can even change manager along the way.
 
-**Principle:** AI sees and writes. Code decides the authority and the channel. The user confirms and sends.
+JagaMarga is made for motorcyclists and drivers who pass the same damaged roads every day. It turns one trip into a separate report for each authority, and gives a reason that can be checked.
 
-## Status
+## What it does
 
-The whole photo flow runs, from capture to a report that is ready to send.
+<!-- TODO: docs/images/flow.png, three phone screens side by side: Review, road question and authority, report with "Report via…" -->
 
-| Part | State |
+1. **Capture.** Take a photo, upload one, or record a trip of up to 90 seconds. The phone's GPS gives the location.
+2. **Review.** AI marks the potholes and suggests a severity. The user confirms, corrects, or marks a pothole that the AI missed.
+3. **Find the authority.** If the location is not clear enough, the app asks something the user can see, such as "Is the pothole inside the toll road?"
+4. **Report.** Each authority gets its own report in Indonesian, with map links. "Report via…" opens WhatsApp with the text filled in, or prepares each field of SP4N-LAPOR and Teman Jabar for copying.
+5. **Share.** Confirmed potholes appear on a public map.
+
+**The app never sends a report by itself.**
+
+### Try it
+
+Open the [app](https://jagamarga-production.up.railway.app) on a phone, tap **Report a Pothole**, and allow the camera and the precise location. On a computer, upload a road photo and place the pin yourself. There is nothing to install and no account to create.
+
+Confirmed potholes are public, with their exact location. Please do not send test reports to the authorities.
+
+## How it works
+
+> **AI sees and writes. Code decides the authority and the channel. The user confirms and sends.**
+
+```mermaid
+flowchart LR
+  A["Photo or recording<br/>+ GPS"] --> B["YOLO11n<br/>finds potholes"]
+  B --> C["Gemini Flash-Lite<br/>suggests severity,<br/>describes damage"]
+  C --> D{{"User confirms<br/>or corrects"}}
+  D --> E["Road data + rules<br/>decide the authority"]
+  E --> F["One report<br/>per authority"]
+  F --> G{{"User sends it"}}
+```
+
+| Part | How |
 |---|---|
-| API, database, photo storage, trip tokens | Working |
-| Photo position from the GPS track | Working |
-| Report text and channel choice | Working. The "Report via…" menu opens WhatsApp with the text filled in, or prepares each field of SP4N-LAPOR and Teman Jabar for copying. The contacts were seen at official sources, but **no report was sent to test them** |
-| Pothole detection (`ai/detector.py`) | Works with our own YOLO11n model. It found the main pothole in 14 of 27 [test photos](eval/detection/README.md); small and distant ones are often missed |
-| Grouping (`ai/grouping.py`) | Works for photos and recordings. **Not tested yet** on a real recording |
-| Severity (`ai/severity.py`) | Works with Gemini Flash-Lite. It chose the same severity as a person for 12 of 27 [test potholes](eval/severity/README.md). The same person, rating them twice, agreed with himself for 13 |
-| Road authority (`authority/road_authority.py`) | Works with official road data. Rawa Buntu-Ciater Barat and the two estates are not in that data, so their result is marked as probable. **Accuracy not measured yet** |
-| Road names (`authority/road_names.py`) | Works with OpenStreetMap. Some roads have no name there |
-| Web app (`web/`) | Five pages: map, Capture, My Reports, Public and About. The photo flow works in a desktop browser and was completed on one phone, but **not yet with a photo of a real road** taken on that phone. The sample photo is still missing |
-| Accuracy | [Detection](eval/detection/README.md) and [severity](eval/severity/README.md) are measured. The rest is **not measured yet** |
+| Detection | Our own YOLO11n model, trained on public pothole photos. Runs on the server's CPU with ONNX Runtime |
+| Severity and description | Gemini Flash-Lite sees only a small crop around the pothole. Code rejects invalid answers. Without Gemini the app still works, and the user chooses the severity |
+| Road authority | Plain Python rules on road data from Bina Marga and OpenStreetMap. **No language model is involved**, so every answer has a reason that can be checked |
+| App | FastAPI, SQLite, plain JavaScript and Leaflet |
 
-Do not send reports made by this version to any authority.
+[ARCHITECTURE.md](ARCHITECTURE.md) has the full design.
+
+## Results
+
+We measured the AI on Indonesian road photos that were kept out of training, and report the weak numbers too.
+
+| Test | Result |
+|---|---|
+| Main pothole found | **14 of 27** ([method](eval/detection/README.md)) |
+| Wrong box on a photo without a pothole | 3 of 13 |
+| AI chose the same severity as a person | **12 of 27** ([method](eval/severity/README.md)) |
+| The same person, rating the same potholes twice | 13 of 27 |
+| Road authority | **Not measured yet** |
+| Real potholes, from capture to report | A few tried on roads in Jakarta, **not counted yet** |
+
+What this means for the app:
+
+- **The detector misses about half of the potholes**, mostly small and distant ones. So marking a pothole by hand is a main part of the app.
+- **One photo is not enough to rate a pothole reliably, even for a person.** So the severity is only a suggestion, and the report calls it an estimate.
+
+## Limits
+
+- **Where it works.** Potholes can be reported anywhere, and the working MVP is tested in Jakarta and West Java (Jawa Barat). The road authority is only known in [the areas and roads we have data for](ARCHITECTURE.md#1-decisions). Elsewhere the app says that it is unknown, suggests the city or regency, and prepares the report for SP4N-LAPOR, the national complaint channel.
+- **Local roads.** We found no public list of the regency roads in our test area, so those results are labelled "Probably".
+- **Channels.** The contacts were seen at official sources, but no report was sent to test them.
+- **Trip recordings.** They work with a simulated camera, but are not tested on a real road yet.
+- **Sample photo.** "Try with a Sample" does not work yet, because the photo is still missing.
+- **False reports.** New trips are limited per day and the team can remove false spots, but nobody checks spots before they appear.
+
+## Privacy
+
+- **Only the reporter can open the full photos.** The public map shows a small crop, the exact location and the authority.
+- **Photos without confirmed damage stay private.** If a pothole was marked by hand and the AI did not confirm it, the map shows the spot only after its report is marked as sent, and never its photo.
+- **Reporters can delete their data.** "Remove Spot" and "Delete Report" remove the spot, its report and every photo that no other spot needs. This does not withdraw what an authority already received.
+- **Gemini gets only the crop.** Google may use content sent through the free Gemini tier to improve its products.
+- **OpenStreetMap gets only the coordinates**, to find the road name.
+- **The team can remove any spot** at `/admin/`, with `ADMIN_KEY` from `.env`.
+
+<!-- TODO: docs/images/map.png, the public map with real spots -->
 
 ## Run it
 
@@ -75,7 +140,8 @@ python scripts/smoke_test.py
 
 The smoke test needs the server to be running. It goes from a photo to a report marked as sent, without sending anything.
 
-### Test on a phone
+<details>
+<summary><strong>Test your own copy on a phone</strong></summary>
 
 The camera, GPS and wake lock only work over HTTPS. A [Cloudflare quick tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/do-more-with-tunnels/trycloudflare/) gives your laptop a temporary HTTPS address, without an account.
 
@@ -87,6 +153,8 @@ The camera, GPS and wake lock only work over HTTPS. A [Cloudflare quick tunnel](
 Keep both terminals open and the laptop awake. The address changes every time the tunnel starts. Anyone with the address can reach your server, so press Ctrl+C in both terminals when you are done.
 
 If the tunnel does not connect, add `--protocol http2` to the command in step 3.
+
+</details>
 
 ## Put it online
 
@@ -117,14 +185,16 @@ tests/        automated tests
 - [PLAN.md](PLAN.md): who does what, and by when
 - [AGENTS.md](AGENTS.md): rules for AI coding agents, useful for people too
 
-## Privacy
+## Team
 
-- Only the person who made a trip can open its full photos.
-- The public map shows a small crop around each confirmed pothole, its location and its authority. If the AI saw no damage in a pothole marked by hand, its photo is never public, and the map shows the spot only after its report was sent.
-- **Remove Spot** deletes a spot with its photo and draft report from the server. **Delete Report** does the same for a sent report, also for earlier reports on the same phone. It does not withdraw what an authority already received.
-- The team can remove any spot, such as a false report, at `/admin/`. This needs `ADMIN_KEY` in `.env`.
-- The coordinates of a spot are sent to Nominatim (OpenStreetMap) to find the road name. Nothing else is sent with them.
-- Only that crop is sent to the LLM, to suggest a severity. This includes potholes marked by hand. Google may use content sent through the free Gemini tier to improve its products.
+| Person | Role |
+|---|---|
+| Arif | AI: detection, grouping, severity and their evaluation |
+| Adit | Backend: API, road authority, reports, hosting |
+| Mike | Web app |
+| Razqa | Reporting channels and testing on the road |
+
+We used AI coding assistants. Commits written with Claude name it as co-author.
 
 ## Data sources
 
