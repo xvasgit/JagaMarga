@@ -1,11 +1,11 @@
 # JagaMarga
 
+[![Two phone screens: the AI marks a pothole in a photo, and the finished report to the ministry](docs/images/hero.jpg)](https://jagamarga-production.up.railway.app)
+
 **Photograph a damaged road. Get a report ready to send to the authority that manages it.**
 
 [**Open the app**](https://jagamarga-production.up.railway.app) · [How it works](#how-it-works) · [Results](#results) · [Run it yourself](#run-it)
 <!-- TODO: add the demo video link to the line above -->
-
-<!-- TODO: docs/images/hero.jpg, a phone in front of a real pothole -->
 
 JagaMarga is a mobile web app for reporting potholes. AI finds the potholes in a photo or a short video, code works out which authority manages the road, and the user sends the report through the official channel.
 
@@ -19,8 +19,6 @@ JagaMarga is made for motorcyclists and drivers who pass the same damaged roads 
 
 ## What it does
 
-<!-- TODO: docs/images/flow.png, three phone screens side by side: Review, road question and authority, report with "Report via…" -->
-
 1. **Capture.** Take a photo or a video with the phone's camera, or upload one. The app uses up to 90 seconds of a video. The phone's GPS gives the location, and the user can place or move the pin.
 2. **Review.** AI marks the potholes and suggests a severity. The user confirms, corrects, or marks a pothole that the AI missed.
 3. **Find the authority.** If the location is not clear enough, the app asks something the user can see, such as "Is the pothole inside the toll road?"
@@ -28,6 +26,24 @@ JagaMarga is made for motorcyclists and drivers who pass the same damaged roads 
 5. **Share.** Confirmed potholes appear on a public map.
 
 **The app never sends a report by itself.**
+
+![Steps 2 to 4 on a phone: the AI marks a pothole, the app asks whether it is on the main road, and the report opens in WhatsApp](docs/images/flow.jpg)
+
+*Steps 2 to 4 of a real run on an Android phone, 27 December 2026. We did not send the report.*
+
+### One answer changes the authority
+
+GPS can be a few metres off, enough to mix up a main road and the street next to it. So the app asks, and the answer decides who gets the report:
+
+![The answer Yes leads to the Ministry of Public Works, and No leads to the Bogor Regency public works office](docs/images/answer.jpg)
+
+*"Kementerian PU" is the Ministry of Public Works. "Dinas PUPR Kabupaten Bogor" is the public works office of Bogor Regency. The "No" result is from a second run on a computer, at the same place.*
+
+### A public map
+
+![The public map with confirmed potholes, and one opened spot with its severity, authority and photo](docs/images/map.jpg)
+
+*Every spot was confirmed by the person who reported it, not checked on site.*
 
 ### Try it
 
@@ -69,7 +85,7 @@ We report the weak numbers too.
 | Wrong box on a photo without a pothole | 3 of 13 |
 | AI chose the same severity as a person | **12 of 27** ([method](eval/severity/README.md)) |
 | The same person, rating the same potholes twice | 13 of 27 |
-| Real potholes on the road, from capture to report | 2 of 2 ([method](eval/field/README.md)) |
+| Real potholes on the road, from capture to report | 2 of 2 ([method and screenshots](eval/field/README.md)) |
 
 How to read this:
 
@@ -94,8 +110,6 @@ How to read this:
 - **Gemini gets only the crop.** Google may use content sent through the free Gemini tier to improve its products.
 - **OpenStreetMap gets only the coordinates**, to find the road name.
 - **The team can remove any spot** at `/admin/`, with `ADMIN_KEY` from `.env`.
-
-<!-- TODO: docs/images/map.png, the public map with real spots -->
 
 ## Run it
 
@@ -159,6 +173,9 @@ If the tunnel does not connect, add `--protocol http2` to the command in step 3.
 
 ## Put it online
 
+<details>
+<summary><strong>Host your own copy, for example on Railway</strong></summary>
+
 The [Dockerfile](Dockerfile) runs the whole app, so any host that builds Dockerfiles and offers a persistent disk works. For example on [Railway](https://railway.com):
 
 1. Create a project from this GitHub repo and choose the `main` branch.
@@ -170,6 +187,8 @@ The build downloads the road data. Run only one copy of the app, because the dat
 
 A public address can be used by anyone. New trips are limited per day: 50 for one internet address and 500 in total. Change this with `TRIPS_PER_ADDRESS` and `TRIPS_PER_DAY`. The limits start from zero after a restart. On a host whose proxy does not overwrite `X-Real-IP`, visitors can avoid the limit per address, but not the total.
 
+</details>
+
 ## Repository
 
 ```text
@@ -179,6 +198,7 @@ authority/    road authority rules, report text, channels
 web/          web app, served by the backend: one folder per page
 scripts/      road data download, smoke test
 eval/         evaluation results
+docs/         images for this README
 tests/        automated tests
 ```
 
