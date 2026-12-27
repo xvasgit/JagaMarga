@@ -1,7 +1,7 @@
 // Entry script for "/admin/": remove any spot from the public map. Not linked from other pages.
-// The key stays in memory only. The server checks it for every deletion.
+// The key stays in memory only. The server checks it here and again for every deletion.
 
-import { adminDeleteSpot, getMap } from "../api.js";
+import { adminDeleteSpot, checkAdminKey, getMap } from "../api.js";
 import { mountShell } from "../components/shell.js";
 import { NOT_CONFIRMED_BY_AI } from "../lib/dom.js";
 
@@ -10,6 +10,7 @@ const formEl = document.getElementById("admin-form");
 const keyEl = document.getElementById("admin-key");
 const statusEl = document.getElementById("admin-status");
 const listEl = document.getElementById("admin-list");
+let acceptedKey = "";
 
 function createCard(spot) {
   const card = document.createElement("article");
@@ -52,7 +53,7 @@ function createCard(spot) {
     if (!window.confirm(`Remove the spot on ${road.textContent} and its photo for good?`)) return;
     button.disabled = true;
     try {
-      await adminDeleteSpot(spot.id, keyEl.value.trim());
+      await adminDeleteSpot(spot.id, acceptedKey);
       await showSpots("Spot removed. ");
     } catch (error) {
       statusEl.textContent = `Could not remove the spot: ${error.message}`;
@@ -73,9 +74,14 @@ async function showSpots(message = "") {
 
 formEl.addEventListener("submit", async (event) => {
   event.preventDefault();
+  const key = keyEl.value.trim();
+  listEl.replaceChildren();
+  statusEl.textContent = "Checking the key…";
   try {
+    await checkAdminKey(key);
+    acceptedKey = key;
     await showSpots();
   } catch (error) {
-    statusEl.textContent = `Could not load the spots: ${error.message}`;
+    statusEl.textContent = `Could not open the list: ${error.message}`;
   }
 });

@@ -82,6 +82,9 @@ export const patchReport = (reportId, changes) => json("PATCH", `/reports/${repo
 export const deleteReport = (reportId, token) =>
   json("DELETE", `/reports/${reportId}`, undefined, token && { "X-Trip-Token": token });
 
+// For /admin/: throws if the key is wrong.
+export const checkAdminKey = (key) => request("GET", "/admin", undefined, { "X-Admin-Key": key });
+
 // For /admin/: removes any spot.
 export const adminDeleteSpot = (spotId, key) =>
   json("DELETE", `/admin/spots/${spotId}`, undefined, { "X-Admin-Key": key });
