@@ -1,0 +1,52 @@
+{
+  "date": "2026-12-27",
+  "tester": "Razqa",
+  "device": "Android",
+  "browser": "Chrome",
+  "potholes": [
+    {
+      "id": 1,
+      "road": "Jalan Raya Kebayoran Lama",
+      "area": "Jakarta Selatan",
+      "modes": [
+        "photo",
+        "video"
+      ],
+      "detected_by_ai": true,
+      "marked_manually": false,
+      "ai_severity_shown": true,
+      "ai_severity_accepted": true,
+      "severity": null,
+      "gps_location_accurate": true,
+      "authority_id": "dki_bina_marga",
+      "authority_name": "Dinas Bina Marga DKI Jakarta",
+      "authority_correct": true,
+      "one_spot_from_video": true,
+      "reached_report_page": true,
+      "sent_to_authority": false,
+      "problems": []
+    },
+    {
+      "id": 2,
+      "road": "Jalan Rawa Simprug IV",
+      "area": "Jakarta Selatan",
+      "modes": [
+        "photo",
+        "video"
+      ],
+      "detected_by_ai": true,
+      "marked_manually": false,
+      "ai_severity_shown": true,
+      "ai_severity_accepted": true,
+      "severity": null,
+      "gps_location_accurate": true,
+      "authority_id": "dki_bina_marga",
+      "authority_name": "Dinas Bina Marga DKI Jakarta",
+      "authority_correct": true,
+      "one_spot_from_video": true,
+      "reached_report_page": true,
+      "sent_to_authority": false,
+      "problems": []
+    }
+  ]
+}

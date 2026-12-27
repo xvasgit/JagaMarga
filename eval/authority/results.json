@@ -1,0 +1,415 @@
+{
+  "accuracy_m": 10,
+  "summary": {
+    "documented": {
+      "points": 27,
+      "correct": 26,
+      "wrong": 1,
+      "uncertain": 0
+    },
+    "named_in_document": {
+      "points": 21,
+      "correct": 21,
+      "wrong": 0,
+      "uncertain": 0
+    },
+    "listed_as_section": {
+      "points": 6,
+      "correct": 5,
+      "wrong": 1,
+      "uncertain": 0
+    },
+    "no_document": {
+      "points": 3,
+      "correct": 1,
+      "wrong": 0,
+      "uncertain": 2
+    }
+  },
+  "points": [
+    {
+      "id": 1,
+      "road": "Jalan Raya Kebayoran Lama",
+      "match": "name",
+      "expected": "dki_bina_marga",
+      "got": "dki_bina_marga",
+      "certainty": "matched",
+      "questions": [],
+      "result": "correct",
+      "same_id": true,
+      "reason": "In DKI Jakarta, and not on a toll or national road in the data"
+    },
+    {
+      "id": 2,
+      "road": "Jalan Rawa Simprug IV",
+      "match": "name",
+      "expected": "dki_bina_marga",
+      "got": "dki_bina_marga",
+      "certainty": "matched",
+      "questions": [],
+      "result": "correct",
+      "same_id": true,
+      "reason": "In DKI Jakarta, and not on a toll or national road in the data"
+    },
+    {
+      "id": 3,
+      "road": "Jalan Kemang Raya",
+      "match": "name",
+      "expected": "dki_bina_marga",
+      "got": "dki_bina_marga",
+      "certainty": "matched",
+      "questions": [],
+      "result": "correct",
+      "same_id": true,
+      "reason": "In DKI Jakarta, and not on a toll or national road in the data"
+    },
+    {
+      "id": 4,
+      "road": "Jalan RS Fatmawati",
+      "match": "name",
+      "expected": "dki_bina_marga",
+      "got": "dki_bina_marga",
+      "certainty": "matched",
+      "questions": [],
+      "result": "correct",
+      "same_id": true,
+      "reason": "In DKI Jakarta, and not on a toll or national road in the data"
+    },
+    {
+      "id": 5,
+      "road": "Jalan Pasar Minggu Raya",
+      "match": "name",
+      "expected": "dki_bina_marga",
+      "got": "dki_bina_marga",
+      "certainty": "matched",
+      "questions": [],
+      "result": "correct",
+      "same_id": true,
+      "reason": "In DKI Jakarta, and not on a toll or national road in the data"
+    },
+    {
+      "id": 6,
+      "road": "Jalan Mohammad Kahfi I",
+      "match": "name",
+      "expected": "dki_bina_marga",
+      "got": "dki_bina_marga",
+      "certainty": "matched",
+      "questions": [],
+      "result": "correct",
+      "same_id": true,
+      "reason": "In DKI Jakarta, and not on a toll or national road in the data"
+    },
+    {
+      "id": 7,
+      "road": "Jalan Ampera Raya",
+      "match": "name",
+      "expected": "dki_bina_marga",
+      "got": "dki_bina_marga",
+      "certainty": "matched",
+      "questions": [],
+      "result": "correct",
+      "same_id": true,
+      "reason": "In DKI Jakarta, and not on a toll or national road in the data"
+    },
+    {
+      "id": 8,
+      "road": "Jalan Letnan Jenderal MT Haryono",
+      "match": "name",
+      "expected": "dki_bina_marga",
+      "got": "dki_bina_marga",
+      "certainty": "matched",
+      "questions": [
+        "on_toll"
+      ],
+      "result": "correct",
+      "same_id": true,
+      "reason": "In DKI Jakarta, and not on a toll or national road in the data"
+    },
+    {
+      "id": 9,
+      "road": "Jalan Tahi Bonar Simatupang",
+      "match": "name",
+      "expected": "dki_bina_marga",
+      "got": "dki_bina_marga",
+      "certainty": "matched",
+      "questions": [
+        "on_toll"
+      ],
+      "result": "correct",
+      "same_id": true,
+      "reason": "In DKI Jakarta, and not on a toll or national road in the data"
+    },
+    {
+      "id": 10,
+      "road": "Jalan Pangeran Antasari",
+      "match": "name",
+      "expected": "dki_bina_marga",
+      "got": "dki_bina_marga",
+      "certainty": "matched",
+      "questions": [],
+      "result": "correct",
+      "same_id": true,
+      "reason": "In DKI Jakarta, and not on a toll or national road in the data"
+    },
+    {
+      "id": 11,
+      "road": "Jalan Tebet Barat Raya",
+      "match": "name",
+      "expected": "dki_bina_marga",
+      "got": "dki_bina_marga",
+      "certainty": "matched",
+      "questions": [],
+      "result": "correct",
+      "same_id": true,
+      "reason": "In DKI Jakarta, and not on a toll or national road in the data"
+    },
+    {
+      "id": 12,
+      "road": "Jalan Radio Dalam",
+      "match": "name",
+      "expected": "dki_bina_marga",
+      "got": "dki_bina_marga",
+      "certainty": "matched",
+      "questions": [],
+      "result": "correct",
+      "same_id": true,
+      "reason": "In DKI Jakarta, and not on a toll or national road in the data"
+    },
+    {
+      "id": 13,
+      "road": "Jalan Bintaro Permai",
+      "match": "name",
+      "expected": "dki_bina_marga",
+      "got": "dki_bina_marga",
+      "certainty": "matched",
+      "questions": [],
+      "result": "correct",
+      "same_id": true,
+      "reason": "In DKI Jakarta, and not on a toll or national road in the data"
+    },
+    {
+      "id": 14,
+      "road": "Tol JORR S",
+      "match": "name",
+      "expected": "toll_hutama_karya",
+      "got": "toll_hutama_karya",
+      "certainty": "matched",
+      "questions": [
+        "on_toll"
+      ],
+      "result": "correct",
+      "same_id": true,
+      "reason": "The user confirmed the toll road. Nearest section: JORR S (Pondok Pinang - TMII), 2 m away"
+    },
+    {
+      "id": 15,
+      "road": "Tol Depok - Antasari",
+      "match": "name",
+      "expected": "toll_citra_waspphutowa",
+      "got": "toll_citra_waspphutowa",
+      "certainty": "matched",
+      "questions": [
+        "on_toll"
+      ],
+      "result": "correct",
+      "same_id": true,
+      "reason": "The user confirmed the toll road. Nearest section: Depok - Antasari, 1 m away"
+    },
+    {
+      "id": 16,
+      "road": "Tol Cawang - Tomang - Pluit",
+      "match": "name",
+      "expected": "toll_jasa_marga",
+      "got": "toll_jasa_marga",
+      "certainty": "matched",
+      "questions": [
+        "on_toll"
+      ],
+      "result": "correct",
+      "same_id": true,
+      "reason": "The user confirmed the toll road. Nearest section: Cawang - Tomang - Pluit, 0 m away"
+    },
+    {
+      "id": 17,
+      "road": "Tol JORR W2 Utara",
+      "match": "name",
+      "expected": "toll_marga_lingkar_jakarta",
+      "got": "toll_marga_lingkar_jakarta",
+      "certainty": "matched",
+      "questions": [
+        "on_toll"
+      ],
+      "result": "correct",
+      "same_id": true,
+      "reason": "The user confirmed the toll road. Nearest section: JORR W2 Utara (Ciledug - Ulujami), 0 m away"
+    },
+    {
+      "id": 18,
+      "road": "Tol Jakarta - Bogor - Ciawi",
+      "match": "name",
+      "expected": "toll_jasa_marga",
+      "got": "toll_jasa_marga",
+      "certainty": "matched",
+      "questions": [
+        "on_toll"
+      ],
+      "result": "correct",
+      "same_id": true,
+      "reason": "The user confirmed the toll road. Nearest section: Jakarta - Bogor - Ciawi, 1 m away"
+    },
+    {
+      "id": 19,
+      "road": "Tol Cimanggis - Cibitung",
+      "match": "name",
+      "expected": "toll_cimanggis_cibitung_tollways",
+      "got": "toll_cimanggis_cibitung_tollways",
+      "certainty": "matched",
+      "questions": [
+        "on_toll"
+      ],
+      "result": "correct",
+      "same_id": true,
+      "reason": "The user confirmed the toll road. Nearest section: Cimanggis - Cibitung, 1 m away"
+    },
+    {
+      "id": 20,
+      "road": "Jalan Transyogi",
+      "match": "name",
+      "expected": "national_pu",
+      "got": "national_pu",
+      "certainty": "matched",
+      "questions": [
+        "on_road"
+      ],
+      "result": "correct",
+      "same_id": true,
+      "reason": "Nearest national road in the Bina Marga data: JLN. TRANS YOGI (DEPOK), 8 m away"
+    },
+    {
+      "id": 21,
+      "road": "Jalan Letda Natsir",
+      "match": "name",
+      "expected": "national_pu",
+      "got": "national_pu",
+      "certainty": "matched",
+      "questions": [
+        "on_road"
+      ],
+      "result": "correct",
+      "same_id": true,
+      "reason": "Nearest national road in the Bina Marga data: JLN. LETDA NATSIR (CIKEAS), 1 m away"
+    },
+    {
+      "id": 22,
+      "road": "Jalan Akses Tol Cimanggis",
+      "match": "section",
+      "expected": "national_pu",
+      "got": "national_pu",
+      "certainty": "matched",
+      "questions": [
+        "on_road"
+      ],
+      "result": "correct",
+      "same_id": true,
+      "reason": "Nearest national road in the Bina Marga data: CIMANGGIS - NAGRAK, 3 m away"
+    },
+    {
+      "id": 23,
+      "road": "Jalan Mercedez Benz",
+      "match": "section",
+      "expected": "west_java_pu",
+      "got": "bogor_pu",
+      "certainty": "inferred",
+      "questions": [],
+      "result": "wrong",
+      "same_id": false,
+      "reason": "Not on a toll, national or provincial road, so probably a regency road"
+    },
+    {
+      "id": 24,
+      "road": "Jalan Raya Gunung Putri",
+      "match": "section",
+      "expected": "west_java_pu",
+      "got": "west_java_pu",
+      "certainty": "matched",
+      "questions": [
+        "on_road"
+      ],
+      "result": "correct",
+      "same_id": true,
+      "reason": "Nearest provincial road in the Bina Marga data: CILEUNGSI - CIBINONG (CITEUREUP), 2 m away"
+    },
+    {
+      "id": 25,
+      "road": "Jalan GBHN Bojong Nangka",
+      "match": "section",
+      "expected": "bogor_pu",
+      "got": "bogor_pu",
+      "certainty": "inferred",
+      "questions": [],
+      "result": "correct",
+      "same_id": true,
+      "reason": "Not on a toll, national or provincial road, so probably a regency road"
+    },
+    {
+      "id": 26,
+      "road": "Jalan Raya Pabuaran",
+      "match": "section",
+      "expected": "bogor_pu",
+      "got": "bogor_pu",
+      "certainty": "inferred",
+      "questions": [],
+      "result": "correct",
+      "same_id": true,
+      "reason": "Not on a toll, national or provincial road, so probably a regency road"
+    },
+    {
+      "id": 27,
+      "road": "Jalan Raya Karanggan",
+      "match": "section",
+      "expected": "bogor_pu",
+      "got": "bogor_pu",
+      "certainty": "inferred",
+      "questions": [],
+      "result": "correct",
+      "same_id": true,
+      "reason": "Not on a toll, national or provincial road, so probably a regency road"
+    },
+    {
+      "id": 28,
+      "road": "Legenda Wisata, inside the estate",
+      "match": "none",
+      "expected": "estate_legenda_wisata",
+      "got": "estate_legenda_wisata",
+      "certainty": "inferred",
+      "questions": [],
+      "result": "correct",
+      "same_id": true,
+      "reason": "Inside a housing estate. The estate manages its roads until the government takes over"
+    },
+    {
+      "id": 29,
+      "road": "Jalan Raya Margonda",
+      "match": "none",
+      "expected": "unsupported",
+      "got": "unsupported",
+      "certainty": "uncertain",
+      "questions": [],
+      "result": "uncertain",
+      "same_id": true,
+      "reason": "Outside the areas and roads this app covers"
+    },
+    {
+      "id": 30,
+      "road": "Jalan Raya Serpong",
+      "match": "none",
+      "expected": "unsupported",
+      "got": "unsupported",
+      "certainty": "uncertain",
+      "questions": [],
+      "result": "uncertain",
+      "same_id": true,
+      "reason": "Outside the areas and roads this app covers"
+    }
+  ]
+}

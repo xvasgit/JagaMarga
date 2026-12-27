@@ -1,0 +1,507 @@
+{
+  "accuracy_m": 10,
+  "documents": {
+    "kepgub_dki_312_2022": {
+      "title": "Kepgub DKI Jakarta 312/2022, Penetapan Status Ruas Jalan Provinsi DKI Jakarta",
+      "url": "https://jdih.jakarta.go.id/dokumenPeraturanDirectory/0031/2022KEPGUB0031312.pdf"
+    },
+    "sk_pupr_1688_2022": {
+      "title": "SK Menteri PUPR 1688/KPTS/M/2022, national roads that are not toll roads",
+      "url": "https://binamarga.pu.go.id/index.php/nspk/detail/keputusan-menteri-pupr-nomor-430kptsm2022-tentang-penetapan-ruas-jalan-menurut-statusnya-sebagai-jalan-nasional"
+    },
+    "bpjt_toll_table": {
+      "title": "BPJT, Daftar Ruas Jalan Tol dan BUJT",
+      "url": "https://bpjt.pu.go.id/daftar-ruas-jalan-tol-dan-bujt/"
+    },
+    "perda_jabar_9_2022": {
+      "title": "Perda Jawa Barat 9/2022, Rencana Tata Ruang Wilayah",
+      "url": "https://peraturan.go.id/files/perda-provinsi-jawa-barat-no-9-tahun-2022.pdf"
+    },
+    "perda_bogor_1_2024": {
+      "title": "Perda Kabupaten Bogor 1/2024, Rencana Tata Ruang Wilayah",
+      "url": "https://peraturan.bpk.go.id/Download/360474/2024pd3201001.pdf"
+    }
+  },
+  "points": [
+    {
+      "id": 1,
+      "road": "Jalan Raya Kebayoran Lama",
+      "area": "Jakarta Selatan",
+      "lat": -6.23632,
+      "lon": 106.78057,
+      "osm_way": 761784799,
+      "answers": {
+        "on_toll": "no",
+        "on_road": "no"
+      },
+      "expected_authority_id": "dki_bina_marga",
+      "document": "kepgub_dki_312_2022",
+      "entry": "PDF page 111, no. 24: Jalan Kebayoran Lama Raya (Sebagian)",
+      "match": "name"
+    },
+    {
+      "id": 2,
+      "road": "Jalan Rawa Simprug IV",
+      "area": "Jakarta Selatan",
+      "lat": -6.22967,
+      "lon": 106.7843,
+      "osm_way": 30295953,
+      "answers": {
+        "on_toll": "no",
+        "on_road": "no"
+      },
+      "expected_authority_id": "dki_bina_marga",
+      "document": "kepgub_dki_312_2022",
+      "entry": "PDF page 130, no. 846: Jalan Rawa Simprug 4",
+      "match": "name"
+    },
+    {
+      "id": 3,
+      "road": "Jalan Kemang Raya",
+      "area": "Jakarta Selatan",
+      "lat": -6.26188,
+      "lon": 106.81579,
+      "osm_way": 31779824,
+      "answers": {
+        "on_toll": "no",
+        "on_road": "no"
+      },
+      "expected_authority_id": "dki_bina_marga",
+      "document": "kepgub_dki_312_2022",
+      "entry": "PDF page 111, no. 26: Jalan Kemang Raya",
+      "match": "name"
+    },
+    {
+      "id": 4,
+      "road": "Jalan RS Fatmawati",
+      "area": "Jakarta Selatan",
+      "lat": -6.28088,
+      "lon": 106.79636,
+      "osm_way": 1230703599,
+      "answers": {
+        "on_toll": "no",
+        "on_road": "no"
+      },
+      "expected_authority_id": "dki_bina_marga",
+      "document": "kepgub_dki_312_2022",
+      "entry": "PDF page 112, no. 53: Jalan Rs. Fatmawati",
+      "match": "name"
+    },
+    {
+      "id": 5,
+      "road": "Jalan Pasar Minggu Raya",
+      "area": "Jakarta Selatan",
+      "lat": -6.29104,
+      "lon": 106.84223,
+      "osm_way": 697993173,
+      "answers": {
+        "on_toll": "no",
+        "on_road": "no"
+      },
+      "expected_authority_id": "dki_bina_marga",
+      "document": "kepgub_dki_312_2022",
+      "entry": "PDF page 112, no. 43: Jalan Pasar Minggu Raya",
+      "match": "name"
+    },
+    {
+      "id": 6,
+      "road": "Jalan Mohammad Kahfi I",
+      "area": "Jakarta Selatan",
+      "lat": -6.33823,
+      "lon": 106.8055,
+      "osm_way": 1100683986,
+      "answers": {
+        "on_toll": "no",
+        "on_road": "no"
+      },
+      "expected_authority_id": "dki_bina_marga",
+      "document": "kepgub_dki_312_2022",
+      "entry": "PDF page 112, no. 37: Jalan Moh. Kahfi 1",
+      "match": "name"
+    },
+    {
+      "id": 7,
+      "road": "Jalan Ampera Raya",
+      "area": "Jakarta Selatan",
+      "lat": -6.28429,
+      "lon": 106.81906,
+      "osm_way": 557033231,
+      "answers": {
+        "on_toll": "no",
+        "on_road": "no"
+      },
+      "expected_authority_id": "dki_bina_marga",
+      "document": "kepgub_dki_312_2022",
+      "entry": "PDF page 111, no. 3: Jalan Ampera Raya",
+      "match": "name"
+    },
+    {
+      "id": 8,
+      "road": "Jalan Letnan Jenderal MT Haryono",
+      "area": "Jakarta Selatan",
+      "lat": -6.24339,
+      "lon": 106.85381,
+      "osm_way": 571206555,
+      "answers": {
+        "on_toll": "no",
+        "on_road": "no"
+      },
+      "expected_authority_id": "dki_bina_marga",
+      "document": "kepgub_dki_312_2022",
+      "entry": "PDF page 114, no. 87: Jalan Letjen M.T. Haryono",
+      "match": "name"
+    },
+    {
+      "id": 9,
+      "road": "Jalan Tahi Bonar Simatupang",
+      "area": "Jakarta Selatan",
+      "lat": -6.29256,
+      "lon": 106.81581,
+      "osm_way": 698046362,
+      "answers": {
+        "on_toll": "no",
+        "on_road": "no"
+      },
+      "expected_authority_id": "dki_bina_marga",
+      "document": "kepgub_dki_312_2022",
+      "entry": "PDF page 138, no. 1305: Jalan Jend. Tb. Simatupang",
+      "match": "name"
+    },
+    {
+      "id": 10,
+      "road": "Jalan Pangeran Antasari",
+      "area": "Jakarta Selatan",
+      "lat": -6.27158,
+      "lon": 106.8088,
+      "osm_way": 31808006,
+      "answers": {
+        "on_toll": "no",
+        "on_road": "no"
+      },
+      "expected_authority_id": "dki_bina_marga",
+      "document": "kepgub_dki_312_2022",
+      "entry": "PDF page 112, no. 41: Jalan Pangeran Antasari",
+      "match": "name"
+    },
+    {
+      "id": 11,
+      "road": "Jalan Tebet Barat Raya",
+      "area": "Jakarta Selatan",
+      "lat": -6.2349,
+      "lon": 106.85147,
+      "osm_way": 226202035,
+      "answers": {
+        "on_toll": "no",
+        "on_road": "no"
+      },
+      "expected_authority_id": "dki_bina_marga",
+      "document": "kepgub_dki_312_2022",
+      "entry": "PDF page 116, no. 214: Jalan Tebet Barat Raya",
+      "match": "name"
+    },
+    {
+      "id": 12,
+      "road": "Jalan Radio Dalam",
+      "area": "Jakarta Selatan",
+      "lat": -6.2553,
+      "lon": 106.79042,
+      "osm_way": 361133108,
+      "answers": {
+        "on_toll": "no",
+        "on_road": "no"
+      },
+      "expected_authority_id": "dki_bina_marga",
+      "document": "kepgub_dki_312_2022",
+      "entry": "PDF page 112, no. 48: Jalan Radio Dalam Raya",
+      "match": "name"
+    },
+    {
+      "id": 13,
+      "road": "Jalan Bintaro Permai",
+      "area": "Jakarta Selatan",
+      "lat": -6.26079,
+      "lon": 106.75859,
+      "osm_way": 229062371,
+      "answers": {
+        "on_toll": "no",
+        "on_road": "no"
+      },
+      "expected_authority_id": "dki_bina_marga",
+      "document": "kepgub_dki_312_2022",
+      "entry": "PDF page 113, no. 23: Jalan Bintaro Permai",
+      "match": "name"
+    },
+    {
+      "id": 14,
+      "road": "Tol JORR S",
+      "area": "Jakarta Selatan",
+      "lat": -6.29229,
+      "lon": 106.80267,
+      "osm_way": 1188395663,
+      "answers": {
+        "on_toll": "yes",
+        "on_road": "no"
+      },
+      "expected_authority_id": "toll_hutama_karya",
+      "document": "bpjt_toll_table",
+      "entry": "JORR S (Pondok Pinang - TMII), PT Hutama Karya (Persero)",
+      "match": "name"
+    },
+    {
+      "id": 15,
+      "road": "Tol Depok - Antasari",
+      "area": "Jakarta Selatan",
+      "lat": -6.30953,
+      "lon": 106.80346,
+      "osm_way": 496253049,
+      "answers": {
+        "on_toll": "yes",
+        "on_road": "no"
+      },
+      "expected_authority_id": "toll_citra_waspphutowa",
+      "document": "bpjt_toll_table",
+      "entry": "Depok - Antasari, PT Citra Waspphutowa",
+      "match": "name"
+    },
+    {
+      "id": 16,
+      "road": "Tol Cawang - Tomang - Pluit",
+      "area": "Jakarta Selatan",
+      "lat": -6.24207,
+      "lon": 106.83928,
+      "osm_way": 414029876,
+      "answers": {
+        "on_toll": "yes",
+        "on_road": "no"
+      },
+      "expected_authority_id": "toll_jasa_marga",
+      "document": "bpjt_toll_table",
+      "entry": "Cawang - Tomang - Pluit, PT Jasa Marga (Persero) Tbk",
+      "match": "name"
+    },
+    {
+      "id": 17,
+      "road": "Tol JORR W2 Utara",
+      "area": "Jakarta Selatan",
+      "lat": -6.23865,
+      "lon": 106.75802,
+      "osm_way": 447456505,
+      "answers": {
+        "on_toll": "yes",
+        "on_road": "no"
+      },
+      "expected_authority_id": "toll_marga_lingkar_jakarta",
+      "document": "bpjt_toll_table",
+      "entry": "JORR W2 Utara (Ciledug - Ulujami), PT Marga Lingkar Jakarta",
+      "match": "name"
+    },
+    {
+      "id": 18,
+      "road": "Tol Jakarta - Bogor - Ciawi",
+      "area": "Gunung Putri",
+      "lat": -6.44357,
+      "lon": 106.8927,
+      "osm_way": 188172564,
+      "answers": {
+        "on_toll": "yes",
+        "on_road": "no"
+      },
+      "expected_authority_id": "toll_jasa_marga",
+      "document": "bpjt_toll_table",
+      "entry": "Jakarta - Bogor - Ciawi, PT Jasa Marga (Persero) Tbk",
+      "match": "name"
+    },
+    {
+      "id": 19,
+      "road": "Tol Cimanggis - Cibitung",
+      "area": "Gunung Putri",
+      "lat": -6.38498,
+      "lon": 106.94162,
+      "osm_way": 1135947631,
+      "answers": {
+        "on_toll": "yes",
+        "on_road": "no"
+      },
+      "expected_authority_id": "toll_cimanggis_cibitung_tollways",
+      "document": "bpjt_toll_table",
+      "entry": "Cimanggis - Cibitung, PT Cimanggis Cibitung Tollways",
+      "match": "name"
+    },
+    {
+      "id": 20,
+      "road": "Jalan Transyogi",
+      "area": "Gunung Putri",
+      "lat": -6.3832,
+      "lon": 106.93316,
+      "osm_way": 562362008,
+      "answers": {
+        "on_toll": "no",
+        "on_road": "yes"
+      },
+      "expected_authority_id": "national_pu",
+      "document": "sk_pupr_1688_2022",
+      "entry": "PDF page 51, no. 234 (097 12 K): JLN. TRANS YOGI (DEPOK)",
+      "match": "name"
+    },
+    {
+      "id": 21,
+      "road": "Jalan Letda Natsir",
+      "area": "Gunung Putri",
+      "lat": -6.39739,
+      "lon": 106.93884,
+      "osm_way": 264713228,
+      "answers": {
+        "on_toll": "no",
+        "on_road": "yes"
+      },
+      "expected_authority_id": "national_pu",
+      "document": "sk_pupr_1688_2022",
+      "entry": "PDF page 51, no. 235 (097 13 K): JLN. LETDA NATSIR (CIKEAS)",
+      "match": "name"
+    },
+    {
+      "id": 22,
+      "road": "Jalan Akses Tol Cimanggis",
+      "area": "Gunung Putri",
+      "lat": -6.40321,
+      "lon": 106.92203,
+      "osm_way": 362921927,
+      "answers": {
+        "on_toll": "no",
+        "on_road": "yes"
+      },
+      "expected_authority_id": "national_pu",
+      "document": "sk_pupr_1688_2022",
+      "entry": "PDF page 51, no. 236 (097 14 K): CIMANGGIS - NAGRAK",
+      "match": "section"
+    },
+    {
+      "id": 23,
+      "road": "Jalan Mercedez Benz",
+      "area": "Gunung Putri",
+      "lat": -6.41989,
+      "lon": 106.93391,
+      "osm_way": 166671809,
+      "answers": {
+        "on_toll": "no",
+        "on_road": "yes"
+      },
+      "expected_authority_id": "west_java_pu",
+      "document": "perda_jabar_9_2022",
+      "entry": "PDF page 27, no. 5: Cileungsi-Cibinong (Citeureup-Kabupaten Bogor)",
+      "match": "section"
+    },
+    {
+      "id": 24,
+      "road": "Jalan Raya Gunung Putri",
+      "area": "Gunung Putri",
+      "lat": -6.44919,
+      "lon": 106.91005,
+      "osm_way": 106808138,
+      "answers": {
+        "on_toll": "no",
+        "on_road": "yes"
+      },
+      "expected_authority_id": "west_java_pu",
+      "document": "perda_jabar_9_2022",
+      "entry": "PDF page 27, no. 5: Cileungsi-Cibinong (Citeureup-Kabupaten Bogor)",
+      "match": "section"
+    },
+    {
+      "id": 25,
+      "road": "Jalan GBHN Bojong Nangka",
+      "area": "Gunung Putri",
+      "lat": -6.4267,
+      "lon": 106.91402,
+      "osm_way": 1071216360,
+      "answers": {
+        "on_toll": "no",
+        "on_road": "no"
+      },
+      "expected_authority_id": "bogor_pu",
+      "document": "perda_bogor_1_2024",
+      "entry": "Lampiran V, local primary road no. 58: Cicadas - Bojong Nangka",
+      "match": "section"
+    },
+    {
+      "id": 26,
+      "road": "Jalan Raya Pabuaran",
+      "area": "Gunung Putri",
+      "lat": -6.41437,
+      "lon": 106.92755,
+      "osm_way": 557833379,
+      "answers": {
+        "on_toll": "no",
+        "on_road": "no"
+      },
+      "expected_authority_id": "bogor_pu",
+      "document": "perda_bogor_1_2024",
+      "entry": "Lampiran V, local primary road no. 77: Cikeas Udik - Bojong Nangka",
+      "match": "section"
+    },
+    {
+      "id": 27,
+      "road": "Jalan Raya Karanggan",
+      "area": "Gunung Putri",
+      "lat": -6.45367,
+      "lon": 106.89476,
+      "osm_way": 675969586,
+      "answers": {
+        "on_toll": "no",
+        "on_road": "no"
+      },
+      "expected_authority_id": "bogor_pu",
+      "document": "perda_bogor_1_2024",
+      "entry": "Lampiran V, local primary road no. 178: Kranggan - Gunungputri",
+      "match": "section"
+    },
+    {
+      "id": 28,
+      "road": "Legenda Wisata, inside the estate",
+      "area": "Gunung Putri",
+      "lat": -6.40141,
+      "lon": 106.94503,
+      "osm_way": 429050117,
+      "answers": {
+        "on_toll": "no",
+        "on_road": "no"
+      },
+      "expected_authority_id": "estate_legenda_wisata",
+      "document": null,
+      "entry": "No official document found that says who manages these roads",
+      "match": "none"
+    },
+    {
+      "id": 29,
+      "road": "Jalan Raya Margonda",
+      "area": "Depok, outside the covered area",
+      "lat": -6.37682,
+      "lon": 106.83199,
+      "osm_way": 756753555,
+      "answers": {
+        "on_toll": "no",
+        "on_road": "no"
+      },
+      "expected_authority_id": "unsupported",
+      "document": null,
+      "entry": "Depok is not covered by the app",
+      "match": "none"
+    },
+    {
+      "id": 30,
+      "road": "Jalan Raya Serpong",
+      "area": "Tangerang Selatan, outside the covered area",
+      "lat": -6.326,
+      "lon": 106.6706,
+      "osm_way": 762375365,
+      "answers": {
+        "on_toll": "no",
+        "on_road": "no"
+      },
+      "expected_authority_id": "unsupported",
+      "document": null,
+      "entry": "This part of Tangerang Selatan is not covered by the app",
+      "match": "none"
+    }
+  ]
+}
