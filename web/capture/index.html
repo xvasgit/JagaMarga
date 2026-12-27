@@ -34,15 +34,15 @@
                   </a>
                 </li>
                 <li class="flow-step">
-                  <a href="/reports/?tab=review" class="flow-step-link">
+                  <a href="/reports/review/" class="flow-step-link">
                     <span class="flow-step-num">2</span>
                     <span>Review &amp; Mark</span>
                   </a>
                 </li>
                 <li class="flow-step">
-                  <a href="/reports/?tab=reports" class="flow-step-link">
+                  <a href="/reports/" class="flow-step-link">
                     <span class="flow-step-num">3</span>
-                    <span>Official Reports</span>
+                    <span>My Reports</span>
                   </a>
                 </li>
               </ol>
@@ -105,13 +105,8 @@
               </div>
 
               <div class="viewfinder">
-                <video id="camera-video" playsinline muted autoplay hidden></video>
+                <video id="camera-video" playsinline controls muted preload="metadata" hidden></video>
                 <img id="photo-preview" width="960" height="720" alt="Captured road photo preview" hidden />
-                <div id="recording-pill" class="rec-indicator" role="status" aria-live="polite" hidden>
-                  <span class="rec-dot" aria-hidden="true"></span>
-                  <span id="rec-timer">00:00 / 01:30</span>
-                  <span id="rec-frames">0 frames</span>
-                </div>
                 <div id="camera-placeholder" class="viewfinder-overlay">
                   <svg class="icon icon-xl" viewBox="0 0 24 24" aria-hidden="true">
                     <path
@@ -120,7 +115,8 @@
                     />
                   </svg>
                   <p id="camera-status-text">
-                    Camera is off. Start the rear camera or upload a photo from your device.
+                    Tap Open Camera to use your phone&rsquo;s camera directly, or upload a photo
+                    from your gallery.
                   </p>
                 </div>
               </div>
@@ -131,12 +127,23 @@
               </p>
 
               <div id="photo-controls" class="capture-actions">
-                <button type="button" id="btn-start-camera" class="btn btn-secondary">
-                  Start Camera
-                </button>
-                <button type="button" id="btn-take-photo" class="btn btn-accent" disabled>
-                  Take Photo
-                </button>
+                <label id="btn-native-camera" class="btn btn-accent span-full" for="camera-native-input">
+                  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path
+                      d="M9 4 7.17 6H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3.17L15 4H9Zm3 13a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9Z"
+                      fill="currentColor"
+                    />
+                  </svg>
+                  <span>Open Camera</span>
+                  <input
+                    id="camera-native-input"
+                    name="camera_photo"
+                    type="file"
+                    accept="image/*"
+                    capture="environment"
+                    hidden
+                  />
+                </label>
                 <label class="btn btn-ghost span-full" for="file-upload">
                   <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
                     <path
@@ -155,15 +162,43 @@
                   parked. Do not touch the screen while moving; review only after stopping.
                 </div>
                 <div class="capture-actions">
-                  <button type="button" id="btn-video-camera" class="btn btn-secondary">
-                    Start Camera
-                  </button>
-                  <button type="button" id="btn-record-toggle" class="btn btn-danger" disabled>
-                    Start Recording
-                  </button>
+                  <label id="btn-native-video" class="btn btn-accent span-full" for="video-native-input">
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                      <path
+                        d="M17 10.5V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3.5l4 4v-11l-4 4Z"
+                        fill="currentColor"
+                      />
+                    </svg>
+                    <span>Open Video Camera</span>
+                    <input
+                      id="video-native-input"
+                      name="camera_video"
+                      type="file"
+                      accept="video/*"
+                      capture="environment"
+                      hidden
+                    />
+                  </label>
+                  <label id="btn-video-upload" class="btn btn-ghost span-full" for="video-file-upload">
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                      <path
+                        d="M11 16V7.85l-2.6 2.6L7 9l5-5 5 5-1.4 1.45-2.6-2.6V16h-2Zm-5 4a2 2 0 0 1-2-2v-3h2v3h12v-3h2v3a2 2 0 0 1-2 2H6Z"
+                        fill="currentColor"
+                      />
+                    </svg>
+                    <span>Upload Video from Gallery or Device</span>
+                    <input
+                      id="video-file-upload"
+                      name="road_video"
+                      type="file"
+                      accept="video/*"
+                      hidden
+                    />
+                  </label>
                 </div>
                 <p id="video-upload-meta" class="helper-text">
-                  Captures 2 JPEG frames/sec (max 90&nbsp;s / 180 frames) and uploads in batches of 10.
+                  Samples 2 JPEG frames/sec (max 90&nbsp;s / 180 frames) directly from your video
+                  and uploads in batches of 10.
                 </p>
               </div>
 
@@ -171,8 +206,8 @@
                 <p id="preview-meta" class="preview-meta"></p>
                 <label id="gallery-gps-wrap" class="gallery-gps-check" for="gallery-use-gps" hidden>
                   <input id="gallery-use-gps" name="gallery_use_gps" type="checkbox" />
-                  <span>
-                    Use my current GPS location (leave unchecked if this photo was taken elsewhere so
+                  <span id="gallery-gps-label">
+                    Use my current GPS location (leave unchecked if this media was taken elsewhere so
                     you can place the map pin accurately in Review)
                   </span>
                 </label>

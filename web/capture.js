@@ -1,20 +1,24 @@
-// Capture view controller: Photo Mode (default), Record Trip (2 fps, max 90 s),
-// GPS accuracy tracking, Wake Lock check, and Try with a Sample flow.
+// Capture view controller: Native phone camera & gallery for both Photo Mode and Record Trip
+// (video clips sampled at 2 fps up to 90 s / 180 frames), delegating GPS/WakeLock to
+// device-telemetry.js and video decoding to video-sampler.js.
 
 import { analyze, createTrip, uploadPhotos, waitForAnalysis } from "./api.js";
+import { createDeviceTelemetry } from "./lib/device-telemetry.js";
 import { setStatusStrip } from "./lib/dom.js";
 import { createJpegEncoder, decodeImageBlob } from "./lib/media.js";
-
-const GPS_THROTTLE_MS = 1000;
-const MAX_TRACK_POINTS = 2000;
-const VIDEO_INTERVAL_MS = 500;
-const VIDEO_MAX_SECONDS = 90;
-const VIDEO_MAX_FRAMES = 180;
-const UPLOAD_BATCH_SIZE = 10;
+import {
+  loadVideoElement,
+  sampleAndUploadVideoFrames,
+  VIDEO_MAX_FRAMES,
+  VIDEO_MAX_SECONDS,
+  VIDEO_STEP_SECONDS,
+} from "./lib/video-sampler.js";
 
 // Demo point on Jalan Letda Natsir (Gunung Putri), so judges can test a road question too.
 const SAMPLE_PHOTO_PATH = "/sample/sample.jpg";
 const SAMPLE_DEMO_FIX = { lat: -6.39648, lon: 106.93845, accuracy_m: 9 };
+const DEFAULT_VIDEO_META_TEXT =
+  "Samples 2 JPEG frames/sec (max 90 s / 180 frames) directly from your video and uploads in batches of 10.";
 
 export function initCapture({ onTripAnalyzed }) {
   const videoEl = document.getElementById("camera-video");
@@ -26,80 +30,95 @@ export function initCapture({ onTripAnalyzed }) {
   const photoControlsEl = document.getElementById("photo-controls");
   const videoControlsEl = document.getElementById("video-controls");
 
-  const btnStartCamera = document.getElementById("btn-start-camera");
-  const btnTakePhoto = document.getElementById("btn-take-photo");
+  const cameraNativeEl = document.getElementById("camera-native-input");
+  const btnNativeCamera = document.getElementById("btn-native-camera");
   const fileUploadEl = document.getElementById("file-upload");
+
+  const videoNativeEl = document.getElementById("video-native-input");
+  const btnNativeVideo = document.getElementById("btn-native-video");
+  const videoFileUploadEl = document.getElementById("video-file-upload");
+  const btnVideoUpload = document.getElementById("btn-video-upload");
+  const videoUploadMetaEl = document.getElementById("video-upload-meta");
+
   const previewBarEl = document.getElementById("preview-bar");
   const previewMetaEl = document.getElementById("preview-meta");
   const galleryGpsWrapEl = document.getElementById("gallery-gps-wrap");
   const galleryUseGpsEl = document.getElementById("gallery-use-gps");
+  const galleryGpsLabelEl = document.getElementById("gallery-gps-label");
   const btnRetake = document.getElementById("btn-retake");
   const btnSendPhoto = document.getElementById("btn-send-photo");
   const btnTrySample = document.getElementById("btn-try-sample");
-
-  const btnVideoCamera = document.getElementById("btn-video-camera");
-  const btnRecordToggle = document.getElementById("btn-record-toggle");
-  const recordingPillEl = document.getElementById("recording-pill");
-  const recTimerEl = document.getElementById("rec-timer");
-  const recFramesEl = document.getElementById("rec-frames");
-  const videoUploadMetaEl = document.getElementById("video-upload-meta");
-
   const feedbackEl = document.getElementById("capture-feedback");
-  const gpsValueEl = document.getElementById("gps-value");
-  const gpsBadgeEl = document.getElementById("gps-badge");
-  const gpsHintEl = document.getElementById("gps-hint");
 
-  const wakeValueEl = document.getElementById("wakelock-value");
-  const wakeToggleBtn = document.getElementById("wakelock-toggle");
-  const wakeHintEl = document.getElementById("wakelock-hint");
+  const telemetry = createDeviceTelemetry({
+    gpsValueEl: document.getElementById("gps-value"),
+    gpsBadgeEl: document.getElementById("gps-badge"),
+    gpsHintEl: document.getElementById("gps-hint"),
+    wakeValueEl: document.getElementById("wakelock-value"),
+    wakeToggleBtn: document.getElementById("wakelock-toggle"),
+    wakeHintEl: document.getElementById("wakelock-hint"),
+  });
 
   const encodeToJpeg960 = createJpegEncoder();
 
   let mode = "photo";
-  let stream = null;
-  let wakeLock = null;
-  let wakeRequested = false;
-  let gpsWatchId = null;
-  let latestFix = null;
-  let track = [];
-  let pendingPhoto = null;
+  let pendingMedia = null; // { kind: "photo", blob, ... } | { kind: "video", file, duration, ... }
   let isSubmitting = false;
-
-  // Video recording state
-  let isRecording = false;
-  let recTripId = null;
-  let recStartMs = 0;
-  let recFrameCount = 0;
-  let recUploadedCount = 0;
-  let recIntervalId = null;
-  let recTimerId = null;
-  let recFrameQueue = [];
-  let recUploadChain = Promise.resolve();
-  let recUploadError = null;
-  let recCapturingFrame = false;
+  let destroyed = false;
 
   const setFeedback = (msg, tone = "neutral", opts) => setStatusStrip(feedbackEl, msg, tone, opts);
 
-  function formatDuration(seconds) {
-    const mins = Math.floor(seconds / 60);
-    const secs = Math.floor(seconds % 60);
-    return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+  function setLabelDisabled(labelEl, inputEl, disabled) {
+    if (inputEl) inputEl.disabled = disabled;
+    if (labelEl) {
+      labelEl.classList.toggle("is-disabled", disabled);
+      labelEl.setAttribute("aria-disabled", String(disabled));
+    }
   }
 
-  function syncCameraButtons() {
-    const running = Boolean(stream);
-    btnStartCamera.textContent = running ? "Stop Camera" : "Start Camera";
-    btnVideoCamera.textContent = running ? "Stop Camera" : "Start Camera";
-    btnTakePhoto.disabled = !running || Boolean(pendingPhoto) || isSubmitting;
-    btnRecordToggle.disabled = (!running && !isRecording) || isSubmitting;
-    btnTrySample.disabled = isRecording || isSubmitting;
+  function syncControlsState() {
+    setLabelDisabled(btnNativeCamera, cameraNativeEl, isSubmitting);
+    setLabelDisabled(btnNativeVideo, videoNativeEl, isSubmitting);
+    setLabelDisabled(btnVideoUpload, videoFileUploadEl, isSubmitting);
+    if (fileUploadEl) fileUploadEl.disabled = isSubmitting;
+    btnSendPhoto.disabled = isSubmitting || !pendingMedia;
+    btnRetake.disabled = isSubmitting;
+    btnTrySample.disabled = isSubmitting;
+  }
+
+  function placeholderCopyForMode(activeMode) {
+    return activeMode === "video"
+      ? "Tap Open Video Camera to record with your phone’s camera, or upload a road video from your gallery."
+      : "Tap Open Camera to use your phone’s camera directly, or upload a photo from your gallery.";
+  }
+
+  function clearPendingMedia() {
+    if (pendingMedia?.previewUrl) URL.revokeObjectURL(pendingMedia.previewUrl);
+    pendingMedia = null;
+    previewImgEl.hidden = true;
+    previewImgEl.removeAttribute("src");
+    videoEl.pause();
+    videoEl.hidden = true;
+    videoEl.removeAttribute("src");
+    videoEl.load();
+    placeholderEl.hidden = false;
+    previewBarEl.hidden = true;
+    galleryGpsWrapEl.hidden = true;
+    galleryUseGpsEl.checked = false;
+    if (cameraNativeEl) cameraNativeEl.value = "";
+    if (fileUploadEl) fileUploadEl.value = "";
+    if (videoNativeEl) videoNativeEl.value = "";
+    if (videoFileUploadEl) videoFileUploadEl.value = "";
+    videoUploadMetaEl.textContent = DEFAULT_VIDEO_META_TEXT;
+    syncControlsState();
   }
 
   function setMode(nextMode) {
-    if (isRecording || isSubmitting || nextMode === mode) return;
+    if (isSubmitting || nextMode === mode) return;
     mode = nextMode;
-    clearPendingPhoto();
+    clearPendingMedia();
     setFeedback("");
+    cameraStatusTextEl.textContent = placeholderCopyForMode(mode);
     for (const btn of modeButtons) {
       const active = btn.dataset.captureMode === mode;
       btn.classList.toggle("is-active", active);
@@ -107,263 +126,124 @@ export function initCapture({ onTripAnalyzed }) {
     }
     photoControlsEl.hidden = mode !== "photo";
     videoControlsEl.hidden = mode !== "video";
-    syncCameraButtons();
-  }
-
-  function clearPendingPhoto() {
-    if (pendingPhoto?.previewUrl) URL.revokeObjectURL(pendingPhoto.previewUrl);
-    pendingPhoto = null;
-    previewImgEl.hidden = true;
-    previewImgEl.removeAttribute("src");
-    previewBarEl.hidden = true;
-    galleryGpsWrapEl.hidden = true;
-    galleryUseGpsEl.checked = false;
-    fileUploadEl.value = "";
-    if (stream) {
-      videoEl.hidden = false;
-      placeholderEl.hidden = true;
-    } else {
-      placeholderEl.hidden = false;
-    }
-    syncCameraButtons();
-  }
-
-  function updateGpsUi(fix, error) {
-    if (error) {
-      gpsValueEl.textContent = "Unavailable";
-      gpsBadgeEl.textContent = "Manual pin";
-      gpsBadgeEl.className = "pill pill-err";
-      gpsHintEl.textContent =
-        error.code === error.PERMISSION_DENIED
-          ? "Location denied. You can still capture photos and place the pin in Review."
-          : `GPS error: ${error.message}`;
-      return;
-    }
-    const acc = Math.round(fix.accuracy_m);
-    gpsValueEl.textContent = `±${acc} m`;
-    if (fix.accuracy_m <= 15) {
-      gpsBadgeEl.textContent = "Good";
-      gpsBadgeEl.className = "pill pill-ok";
-      gpsHintEl.textContent = `${fix.lat.toFixed(5)}, ${fix.lon.toFixed(5)} — ready to capture.`;
-    } else if (fix.accuracy_m <= 50) {
-      gpsBadgeEl.textContent = "Check pin";
-      gpsBadgeEl.className = "pill pill-warn";
-      gpsHintEl.textContent = "Moderate accuracy (15–50 m). Check the map pin in Review.";
-    } else {
-      gpsBadgeEl.textContent = "Pin required";
-      gpsBadgeEl.className = "pill pill-err";
-      gpsHintEl.textContent = "Accuracy worse than 50 m. Place the pin manually in Review.";
-    }
-  }
-
-  function startGps() {
-    if (!("geolocation" in navigator)) {
-      gpsValueEl.textContent = "Unsupported";
-      gpsBadgeEl.textContent = "Manual pin";
-      gpsBadgeEl.className = "pill pill-err";
-      gpsHintEl.textContent = "This browser does not expose GPS. Place the pin in Review.";
-      return;
-    }
-    if (gpsWatchId !== null) return;
-    gpsWatchId = navigator.geolocation.watchPosition(
-      (position) => {
-        const fix = {
-          t: position.timestamp || Date.now(),
-          lat: position.coords.latitude,
-          lon: position.coords.longitude,
-          accuracy_m: Math.max(0, position.coords.accuracy ?? 0),
-        };
-        latestFix = fix;
-        const last = track[track.length - 1];
-        if (!last || fix.t - last.t >= GPS_THROTTLE_MS) {
-          track.push(fix);
-          if (track.length > MAX_TRACK_POINTS) track = track.slice(-MAX_TRACK_POINTS);
-        }
-        updateGpsUi(fix, null);
-      },
-      (error) => updateGpsUi(null, error),
-      { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 },
-    );
-  }
-
-  function stopGps() {
-    if (gpsWatchId !== null && "geolocation" in navigator) {
-      navigator.geolocation.clearWatch(gpsWatchId);
-      gpsWatchId = null;
-    }
-  }
-
-  async function requestWakeLock() {
-    if (!("wakeLock" in navigator)) {
-      wakeValueEl.textContent = "Unsupported";
-      wakeToggleBtn.disabled = true;
-      wakeHintEl.textContent = "Screen Wake Lock API is not available on this browser.";
-      return;
-    }
-    try {
-      wakeLock = await navigator.wakeLock.request("screen");
-      wakeRequested = true;
-      wakeValueEl.textContent = "Active";
-      wakeToggleBtn.textContent = "Release";
-      wakeToggleBtn.setAttribute("aria-pressed", "true");
-      wakeHintEl.textContent = "Screen will stay awake while this tab is visible.";
-      wakeLock.addEventListener("release", () => {
-        wakeLock = null;
-        if (!wakeRequested) {
-          wakeValueEl.textContent = "Off";
-          wakeToggleBtn.textContent = "Test Lock";
-          wakeToggleBtn.setAttribute("aria-pressed", "false");
-        } else {
-          wakeValueEl.textContent = "Paused";
-          wakeHintEl.textContent = "Released in background; re-acquires when visible.";
-        }
-      });
-    } catch (error) {
-      wakeValueEl.textContent = "Blocked";
-      wakeHintEl.textContent = `Could not acquire Wake Lock: ${error.message}`;
-    }
-  }
-
-  async function releaseWakeLock() {
-    wakeRequested = false;
-    if (wakeLock) {
-      try {
-        await wakeLock.release();
-      } catch {
-        // Ignore release error if document is hidden.
-      }
-      wakeLock = null;
-    }
-    wakeValueEl.textContent = "Off";
-    wakeToggleBtn.textContent = "Test Lock";
-    wakeToggleBtn.setAttribute("aria-pressed", "false");
-    wakeHintEl.textContent = "Keeps the screen awake during Record Trip mode.";
-  }
-
-  async function handleVisibilityChange() {
-    if (document.visibilityState === "hidden" && isRecording) {
-      await stopRecordingAndAnalyze("Screen locked — finishing with frames already captured…");
-      return;
-    }
-    if (document.visibilityState === "visible" && wakeRequested && !wakeLock) {
-      requestWakeLock();
-    }
-  }
-
-  async function startCamera() {
-    if (!navigator.mediaDevices?.getUserMedia) {
-      cameraStatusTextEl.textContent =
-        "Live camera is unavailable here. Use Upload Photo below instead.";
-      setFeedback("Camera API unavailable (check HTTPS). Use Upload Photo instead.", "warn");
-      return;
-    }
-    stopCamera();
-    clearPendingPhoto();
-    setFeedback("");
-    btnStartCamera.disabled = true;
-    btnVideoCamera.disabled = true;
-    cameraStatusTextEl.textContent = "Starting rear camera…";
-    try {
-      stream = await navigator.mediaDevices.getUserMedia({
-        video: {
-          facingMode: { ideal: "environment" },
-          width: { ideal: 1280 },
-          height: { ideal: 720 },
-        },
-        audio: false,
-      });
-      videoEl.srcObject = stream;
-      await videoEl.play();
-      videoEl.hidden = false;
-      placeholderEl.hidden = true;
-    } catch (error) {
-      cameraStatusTextEl.textContent = "Could not open camera. Use Upload Photo below instead.";
-      setFeedback(`Camera error: ${error.message}`, "err");
-    } finally {
-      btnStartCamera.disabled = false;
-      btnVideoCamera.disabled = false;
-      syncCameraButtons();
-    }
-  }
-
-  function stopCamera() {
-    if (isRecording) return;
-    if (stream) {
-      for (const mediaTrack of stream.getTracks()) mediaTrack.stop();
-      stream = null;
-    }
-    videoEl.srcObject = null;
-    videoEl.hidden = true;
-    if (!pendingPhoto) placeholderEl.hidden = false;
-    syncCameraButtons();
-  }
-
-  function buildGpsTrackSnapshot() {
-    const gpsTrack = latestFix ? [...track] : [];
-    if (latestFix && gpsTrack[gpsTrack.length - 1]?.t !== latestFix.t) {
-      gpsTrack.push(latestFix);
-    }
-    return gpsTrack;
+    syncControlsState();
   }
 
   function showPendingPhoto({ blob, takenAt, width, height, source }) {
-    clearPendingPhoto();
+    clearPendingMedia();
     const previewUrl = URL.createObjectURL(blob);
-    pendingPhoto = { blob, takenAt, previewUrl, width, height, source };
+    pendingMedia = { kind: "photo", blob, takenAt, previewUrl, width, height, source };
     videoEl.hidden = true;
     placeholderEl.hidden = true;
     previewImgEl.src = previewUrl;
     previewImgEl.hidden = false;
     previewBarEl.hidden = false;
+    btnSendPhoto.textContent = "Analyze Photo";
+
     galleryGpsWrapEl.hidden = source !== "gallery";
     galleryUseGpsEl.checked = false;
+    if (galleryGpsLabelEl) {
+      galleryGpsLabelEl.textContent =
+        "Use my current GPS location (leave unchecked if this photo was taken elsewhere so you can place the map pin accurately in Review)";
+    }
 
     const kb = Math.round(blob.size / 1024);
+    const fix = telemetry.getLatestFix();
     const gpsSummary =
       source === "gallery"
         ? "Gallery photo (place pin in Review)"
-        : latestFix
-          ? `GPS ±${Math.round(latestFix.accuracy_m)} m`
+        : fix
+          ? `GPS ±${Math.round(fix.accuracy_m)} m`
           : "No GPS fix (place pin in Review)";
     previewMetaEl.textContent = `JPEG ${width}×${height} (${kb} KB) — ${gpsSummary}`;
     setFeedback("");
-    syncCameraButtons();
+    syncControlsState();
   }
 
-  async function takePhotoFromCamera() {
-    if (!stream || !videoEl.videoWidth) return;
-    try {
-      const takenAt = Date.now();
-      const encoded = await encodeToJpeg960(videoEl, videoEl.videoWidth, videoEl.videoHeight);
-      showPendingPhoto({ ...encoded, takenAt, source: "camera" });
-    } catch (error) {
-      setFeedback(error.message, "err");
+  function showPendingVideo({ file, previewUrl, duration, width, height, source }) {
+    pendingMedia = { kind: "video", file, previewUrl, duration, width, height, source };
+    previewImgEl.hidden = true;
+    placeholderEl.hidden = true;
+    videoEl.hidden = false;
+    previewBarEl.hidden = false;
+    btnSendPhoto.textContent = "Analyze Video";
+
+    const hasFiniteDuration = Number.isFinite(duration) && duration > 0;
+    const clippedSec = hasFiniteDuration ? Math.min(duration, VIDEO_MAX_SECONDS) : null;
+    const estFrames =
+      clippedSec != null
+        ? Math.min(VIDEO_MAX_FRAMES, Math.max(1, Math.floor(clippedSec / VIDEO_STEP_SECONDS) + 1))
+        : null;
+
+    const fix = telemetry.getLatestFix();
+    galleryGpsWrapEl.hidden = !fix;
+    galleryUseGpsEl.checked = source === "camera" && Boolean(fix);
+    if (galleryGpsLabelEl) {
+      galleryGpsLabelEl.textContent =
+        source === "camera"
+          ? "Use my current GPS location (uncheck if you drove along a longer road while recording so you can place exact pins in Review)"
+          : "Use my current GPS location (leave unchecked if this video was taken elsewhere so you can place exact pins in Review)";
     }
+
+    const mb = (file.size / (1024 * 1024)).toFixed(1);
+    const durLabel = hasFiniteDuration ? `${duration.toFixed(1)} s` : "unknown length";
+    const frameLabel = estFrames
+      ? `${estFrames} frame${estFrames === 1 ? "" : "s"} at 2 fps${duration > VIDEO_MAX_SECONDS ? " (first 90 s)" : ""}`
+      : "up to 180 frames at 2 fps";
+    previewMetaEl.textContent = `Video ${width}×${height}, ${durLabel} (${mb} MB) — ${frameLabel}`;
+    setFeedback("");
+    syncControlsState();
   }
 
-  async function handleFileSelection(event) {
-    const file = event.target.files?.[0];
+  async function handleImageInput(inputEl, source) {
+    const file = inputEl?.files?.[0];
     if (!file) return;
     if (file.type && !file.type.startsWith("image/")) {
       setFeedback("Please select an image file (it will be converted to 960 px JPEG).", "err");
-      fileUploadEl.value = "";
+      inputEl.value = "";
       return;
     }
     try {
       const img = await decodeImageBlob(file);
       const takenAt = Date.now();
       const encoded = await encodeToJpeg960(img, img.naturalWidth, img.naturalHeight);
-      showPendingPhoto({ ...encoded, takenAt, source: "gallery" });
+      showPendingPhoto({ ...encoded, takenAt, source });
     } catch (error) {
+      setFeedback(error.message, "err");
+    }
+  }
+
+  async function handleVideoInput(inputEl, source) {
+    const file = inputEl?.files?.[0];
+    if (!file) return;
+    if (file.type && !file.type.startsWith("video/")) {
+      setFeedback("Please select a video file (MP4, MOV, or WebM).", "err");
+      inputEl.value = "";
+      return;
+    }
+    clearPendingMedia();
+    setFeedback("Loading video preview…", "neutral", { loading: true });
+    const previewUrl = URL.createObjectURL(file);
+    try {
+      const meta = await loadVideoElement(videoEl, previewUrl);
+      if (destroyed) {
+        URL.revokeObjectURL(previewUrl);
+        return;
+      }
+      if (!meta.width || !meta.height) {
+        throw new Error("Could not read video frames from this file.");
+      }
+      showPendingVideo({ file, previewUrl, ...meta, source });
+    } catch (error) {
+      URL.revokeObjectURL(previewUrl);
+      clearPendingMedia();
       setFeedback(error.message, "err");
     }
   }
 
   async function runPhotoTrip(blob, takenAt, gpsTrack) {
     isSubmitting = true;
-    btnSendPhoto.disabled = true;
-    btnRetake.disabled = true;
-    syncCameraButtons();
+    syncControlsState();
     try {
       setFeedback("Creating photo trip…", "neutral", { loading: true });
       const { trip_id: tripId } = await createTrip("photo");
@@ -372,33 +252,93 @@ export function initCapture({ onTripAnalyzed }) {
       setFeedback("Running YOLO detection & severity analysis…", "neutral", { loading: true });
       await analyze(tripId, gpsTrack);
       const analyzedTrip = await waitForAnalysis(tripId, 1000);
+      if (destroyed) return;
+      isSubmitting = false;
       setFeedback(
         analyzedTrip.status === "failed"
           ? "Analysis failed. Opening Review so you can retry or mark potholes manually…"
           : `Done: ${analyzedTrip.spots.length} damage spot(s) found. Opening Review…`,
         analyzedTrip.status === "failed" ? "warn" : "ok",
       );
-      clearPendingPhoto();
-      stopCamera();
+      clearPendingMedia();
       await onTripAnalyzed(analyzedTrip);
     } catch (error) {
-      setFeedback(`Upload failed: ${error.message}`, "err");
+      if (!destroyed) setFeedback(`Upload failed: ${error.message}`, "err");
     } finally {
       isSubmitting = false;
-      btnSendPhoto.disabled = false;
-      btnRetake.disabled = false;
-      syncCameraButtons();
+      if (!destroyed) syncControlsState();
+    }
+  }
+
+  async function runVideoTrip(media, attachGps) {
+    isSubmitting = true;
+    syncControlsState();
+    try {
+      await telemetry.requestWakeLock();
+      setFeedback("Preparing video frames…", "neutral", { loading: true });
+      const { trip_id: tripId } = await createTrip("video");
+      const startEpochMs = Date.now();
+
+      const uploaded = await sampleAndUploadVideoFrames({
+        file: media.file,
+        tripId,
+        startEpochMs,
+        encodeToJpeg960,
+        uploadBatch: uploadPhotos,
+        isCancelled: () => destroyed,
+        onProgress: ({ extracted, uploaded: doneCount, totalTarget }) => {
+          const label =
+            totalTarget != null
+              ? `Extracting & uploading frame ${extracted} of ${totalTarget}…`
+              : `Extracting & uploading frame ${extracted}…`;
+          setFeedback(label, "neutral", { loading: true });
+          videoUploadMetaEl.textContent = `${doneCount} uploaded, ${extracted} sampled at 2 fps…`;
+        },
+      });
+      if (destroyed) return;
+
+      if (uploaded === 0) {
+        setFeedback("No frames could be extracted from this video. Try a shorter MP4 clip.", "warn");
+        return;
+      }
+
+      const fix = telemetry.getLatestFix();
+      const gpsTrack = attachGps && fix ? [{ ...fix, t: startEpochMs }] : [];
+
+      setFeedback(`Analyzing ${uploaded} video frames for potholes…`, "neutral", { loading: true });
+      await analyze(tripId, gpsTrack);
+      const analyzedTrip = await waitForAnalysis(tripId, 1200);
+      if (destroyed) return;
+
+      isSubmitting = false;
+      setFeedback(
+        analyzedTrip.status === "failed"
+          ? "Analysis failed. Opening Review so you can retry or mark potholes manually…"
+          : `Video analyzed: ${analyzedTrip.spots.length} damage spot(s) grouped. Opening Review…`,
+        analyzedTrip.status === "failed" ? "warn" : "ok",
+      );
+      clearPendingMedia();
+      await onTripAnalyzed(analyzedTrip);
+    } catch (error) {
+      if (!destroyed) setFeedback(`Video analysis failed: ${error.message}`, "err");
+    } finally {
+      await telemetry.releaseWakeLock();
+      isSubmitting = false;
+      if (!destroyed) {
+        videoUploadMetaEl.textContent = DEFAULT_VIDEO_META_TEXT;
+        syncControlsState();
+      }
     }
   }
 
   async function trySamplePhoto() {
-    if (isRecording || isSubmitting) return;
+    if (isSubmitting) return;
     setFeedback("Loading sample road photo…", "neutral", { loading: true });
     try {
       const response = await fetch(SAMPLE_PHOTO_PATH);
       if (!response.ok) {
         setFeedback(
-          "No sample photo found at web/sample/sample.jpg yet. Add one (see web/sample/README.md) or use Upload Photo above.",
+          "No sample photo found at web/sample/sample.jpg yet. Add one (see web/sample/README.md) or use Open Camera above.",
           "warn",
         );
         return;
@@ -413,188 +353,38 @@ export function initCapture({ onTripAnalyzed }) {
     }
   }
 
-  // --- Record Trip mode (2 fps, max 90 s / 180 frames, rolling batches of 10) ---
-
-  function flushFrameBatch(tripId) {
-    if (recFrameQueue.length === 0) return;
-    const batch = recFrameQueue.splice(0, UPLOAD_BATCH_SIZE);
-    recUploadChain = recUploadChain
-      .then(async () => {
-        if (recUploadError) return;
-        await uploadPhotos(tripId, batch);
-        recUploadedCount += batch.length;
-        videoUploadMetaEl.textContent = `Uploaded ${recUploadedCount} of ${recFrameCount} captured frames…`;
-      })
-      .catch((error) => {
-        recUploadError = error;
-        setFeedback(`Batch upload error: ${error.message}`, "err");
-      });
-  }
-
-  async function captureVideoFrame() {
-    if (!isRecording || recCapturingFrame || !stream || !videoEl.videoWidth) return;
-    if (recFrameCount >= VIDEO_MAX_FRAMES) {
-      await stopRecordingAndAnalyze("Reached 90-second limit (180 frames). Analyzing…");
-      return;
-    }
-    recCapturingFrame = true;
-    try {
-      const takenAt = Date.now();
-      const { blob } = await encodeToJpeg960(videoEl, videoEl.videoWidth, videoEl.videoHeight);
-      if (!isRecording) return;
-      recFrameCount += 1;
-      recFrameQueue.push({ blob, takenAt });
-      recFramesEl.textContent = `${recFrameCount} frame${recFrameCount === 1 ? "" : "s"}`;
-      if (recFrameQueue.length >= UPLOAD_BATCH_SIZE) flushFrameBatch(recTripId);
-      if (recFrameCount >= VIDEO_MAX_FRAMES) {
-        await stopRecordingAndAnalyze("Reached 90-second limit (180 frames). Analyzing…");
-      }
-    } catch (error) {
-      setFeedback(`Frame capture warning: ${error.message}`, "warn");
-    } finally {
-      recCapturingFrame = false;
-    }
-  }
-
-  async function startRecording() {
-    if (!stream || isRecording || isSubmitting) return;
-    isSubmitting = true;
-    setFeedback("Starting video trip…");
-    try {
-      const { trip_id: tripId } = await createTrip("video");
-      recTripId = tripId;
-      recStartMs = Date.now();
-      recFrameCount = 0;
-      recUploadedCount = 0;
-      recFrameQueue = [];
-      recUploadChain = Promise.resolve();
-      recUploadError = null;
-      track = latestFix ? [latestFix] : [];
-      isRecording = true;
-      isSubmitting = false;
-
-      await requestWakeLock();
-      recordingPillEl.hidden = false;
-      recTimerEl.textContent = "00:00 / 01:30";
-      recFramesEl.textContent = "0 frames";
-      btnRecordToggle.textContent = "Stop & Analyze";
-      btnVideoCamera.disabled = true;
-      syncCameraButtons();
-      setFeedback("Recording at 2 frames/sec. Keep your phone mounted until you stop.", "warn");
-
-      captureVideoFrame();
-      recIntervalId = setInterval(captureVideoFrame, VIDEO_INTERVAL_MS);
-      recTimerId = setInterval(() => {
-        const elapsed = Math.min(VIDEO_MAX_SECONDS, (Date.now() - recStartMs) / 1000);
-        recTimerEl.textContent = `${formatDuration(elapsed)} / 01:30`;
-        if (elapsed >= VIDEO_MAX_SECONDS && isRecording) {
-          stopRecordingAndAnalyze("Reached 90-second limit. Analyzing frames…");
-        }
-      }, 250);
-    } catch (error) {
-      isSubmitting = false;
-      setFeedback(`Could not start recording: ${error.message}`, "err");
-      syncCameraButtons();
-    }
-  }
-
-  async function stopRecordingAndAnalyze(reasonMessage = "Finishing uploads & analyzing trip…") {
-    if (!isRecording) return;
-    isRecording = false;
-    isSubmitting = true;
-    clearInterval(recIntervalId);
-    clearInterval(recTimerId);
-    recIntervalId = null;
-    recTimerId = null;
-
-    recordingPillEl.hidden = true;
-    btnRecordToggle.textContent = "Start Recording";
-    btnRecordToggle.disabled = true;
-    btnVideoCamera.disabled = false;
-    setFeedback(reasonMessage);
-
-    const tripId = recTripId;
-    recTripId = null;
-    try {
-      await releaseWakeLock();
-      while (recFrameQueue.length > 0) flushFrameBatch(tripId);
-      await recUploadChain;
-      if (recUploadError && recUploadedCount === 0) throw recUploadError;
-      if (recUploadedCount === 0) {
-        setFeedback("No frames were captured. Try recording for at least 1 second.", "warn");
-        return;
-      }
-      setFeedback(`Analyzing ${recUploadedCount} frames for potholes…`, "neutral", {
-        loading: true,
-      });
-      await analyze(tripId, buildGpsTrackSnapshot());
-      const analyzedTrip = await waitForAnalysis(tripId, 1200);
-      setFeedback(
-        `Recording analyzed: ${analyzedTrip.spots.length} damage spot(s) grouped.`,
-        analyzedTrip.status === "ready" ? "ok" : "warn",
-      );
-      stopCamera();
-      await onTripAnalyzed(analyzedTrip);
-    } catch (error) {
-      setFeedback(`Recording failed: ${error.message}`, "err");
-    } finally {
-      isSubmitting = false;
-      videoUploadMetaEl.textContent =
-        "Captures 2 JPEG frames/sec (max 90 s / 180 frames) and uploads in batches of 10.";
-      syncCameraButtons();
-    }
-  }
-
   for (const btn of modeButtons) {
     btn.addEventListener("click", () => setMode(btn.dataset.captureMode));
   }
-  const toggleCamera = () => (stream ? stopCamera() : startCamera());
-  btnStartCamera.addEventListener("click", toggleCamera);
-  btnVideoCamera.addEventListener("click", toggleCamera);
-  btnTakePhoto.addEventListener("click", takePhotoFromCamera);
-  fileUploadEl.addEventListener("change", handleFileSelection);
-  btnRetake.addEventListener("click", clearPendingPhoto);
+  cameraNativeEl?.addEventListener("change", () => handleImageInput(cameraNativeEl, "camera"));
+  fileUploadEl?.addEventListener("change", () => handleImageInput(fileUploadEl, "gallery"));
+  videoNativeEl?.addEventListener("change", () => handleVideoInput(videoNativeEl, "camera"));
+  videoFileUploadEl?.addEventListener("change", () => handleVideoInput(videoFileUploadEl, "gallery"));
+  btnRetake.addEventListener("click", clearPendingMedia);
+
   btnSendPhoto.addEventListener("click", () => {
-    if (pendingPhoto) {
-      const attachGps = pendingPhoto.source !== "gallery" || galleryUseGpsEl.checked;
+    if (!pendingMedia || isSubmitting) return;
+    if (pendingMedia.kind === "photo") {
+      const attachGps = pendingMedia.source !== "gallery" || galleryUseGpsEl.checked;
       runPhotoTrip(
-        pendingPhoto.blob,
-        pendingPhoto.takenAt,
-        attachGps ? buildGpsTrackSnapshot() : [],
+        pendingMedia.blob,
+        pendingMedia.takenAt,
+        attachGps ? telemetry.buildGpsTrackSnapshot() : [],
       );
+    } else if (pendingMedia.kind === "video") {
+      runVideoTrip(pendingMedia, galleryUseGpsEl.checked);
     }
   });
+
   btnTrySample.addEventListener("click", trySamplePhoto);
-  btnRecordToggle.addEventListener("click", () =>
-    isRecording ? stopRecordingAndAnalyze() : startRecording(),
-  );
-  wakeToggleBtn.addEventListener("click", () =>
-    wakeLock || wakeRequested ? releaseWakeLock() : requestWakeLock(),
-  );
-  document.addEventListener("visibilitychange", handleVisibilityChange);
-
-  if (!("wakeLock" in navigator)) {
-    wakeValueEl.textContent = "Unsupported";
-    wakeToggleBtn.disabled = true;
-    wakeHintEl.textContent = "Screen Wake Lock API is not supported on this browser.";
-  }
-
-  startGps();
+  syncControlsState();
 
   return {
-    stopCamera,
-    isRecording: () => isRecording,
+    isBusy: () => isSubmitting,
     destroy() {
-      if (isRecording) {
-        clearInterval(recIntervalId);
-        clearInterval(recTimerId);
-        isRecording = false;
-      }
-      stopCamera();
-      stopGps();
-      releaseWakeLock();
-      clearPendingPhoto();
-      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      destroyed = true;
+      telemetry.destroy();
+      clearPendingMedia();
     },
   };
 }

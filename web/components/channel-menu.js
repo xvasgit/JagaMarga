@@ -80,9 +80,11 @@ export function createChannelMenu({ report, photoCount, onSavePhotos, onShare })
     for (const step of channel.guide) steps.append(el("li", "", step));
 
     const actions = el("div", "action-row");
-    actions.append(
-      button("btn-secondary", photoCount > 1 ? "Save Photos" : "Save Photo", onSavePhotos),
-    );
+    if (photoCount > 0) {
+      actions.append(
+        button("btn-secondary", photoCount > 1 ? "Save Photos" : "Save Photo", onSavePhotos),
+      );
+    }
     if (channel.url) {
       const link = el("a", "btn btn-accent");
       link.textContent = channel.type === "whatsapp" ? "Open WhatsApp Chat" : `Open ${channel.name}`;
@@ -92,7 +94,8 @@ export function createChannelMenu({ report, photoCount, onSavePhotos, onShare })
       actions.append(link);
     }
 
-    body.append(steps, actions);
+    body.append(steps);
+    if (actions.childElementCount > 0) body.append(actions);
     if (channel.fields.length > 0) {
       const fields = el("div", "copy-fields");
       fields.append(...channel.fields.map(fieldRow));
@@ -106,12 +109,17 @@ export function createChannelMenu({ report, photoCount, onSavePhotos, onShare })
   const share = panel({
     group,
     title: "Another app",
-    hint: "Share the text and photo, then pick the contact yourself",
+    hint:
+      photoCount > 0
+        ? "Share the text and photo, then pick the contact yourself"
+        : "Share the report text, then pick the contact yourself",
     recommended: false,
     open: false,
   });
   const actions = el("div", "action-row");
-  actions.append(button("btn-accent", "Share (Text + Photo)", onShare));
+  actions.append(
+    button("btn-accent", photoCount > 0 ? "Share (Text + Photo)" : "Share Report Text", onShare),
+  );
   share.body.append(actions, copyButton(report.text, "Copy Report Text"));
   menu.append(share.details);
   return menu;

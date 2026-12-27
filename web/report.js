@@ -1,145 +1,33 @@
-// Report panel inside the unified My Reports workspace: builds one Indonesian report per
-// road authority, shows the "Report via…" menu, and marks reports as sent (locking their spots).
+// Official Reports list controller on "/reports/":
+// Builds draft reports for confirmed spots and renders a clean clickable table.
+// Clicking any report row navigates to the dedicated Report Detail page (/reports/detail/?id=...).
 
-import { createReports, deleteReport, patchReport, photoUrl } from "./api.js";
-import { createChannelMenu } from "./components/channel-menu.js";
-import { DELETE_REPORT_QUESTION, setStatusStrip } from "./lib/dom.js";
+import { createReports } from "./api.js";
+import {
+  createPaginationBar,
+  onTablePageSizeChange,
+  paginateItems,
+} from "./components/pagination.js";
+import { CERTAINTY_LABELS, setStatusStrip } from "./lib/dom.js";
 import { loadCachedReports, saveCachedReports } from "./lib/storage.js";
 
-const CERTAINTY_LABELS = {
-  matched: "Matched official data",
-  inferred: "Probable, not in official road data",
-  uncertain: "To be checked by the authority",
-};
-
-export function initReport({ onReportsChanged, onReportDeleted, onStartNewTrip }) {
+export function initReport({ onOpenDetail, onReportsChanged, onStartNewTrip }) {
   const feedbackEl = document.getElementById("report-feedback");
   const emptyEl = document.getElementById("report-empty");
   const emptyReasonEl = document.getElementById("report-empty-reason");
   const listEl = document.getElementById("reports-list");
   const btnRebuild = document.getElementById("btn-rebuild-reports");
   const btnNewTrip = document.getElementById("btn-new-trip");
+  const filterBtns = document.querySelectorAll("[data-report-filter]");
 
   let currentTrip = null;
   let reports = [];
+  let activeFilter = "all";
+  let currentPage = 1;
 
   const setFeedback = (msg, tone = "neutral") => setStatusStrip(feedbackEl, msg, tone);
 
-  function photoIds(report) {
-    const spotMap = new Map((currentTrip?.spots ?? []).map((s) => [s.id, s]));
-    return [...new Set(report.spot_ids.map((id) => spotMap.get(id)?.photo_id).filter(Boolean))];
-  }
-
-  async function fetchReportPhotoBlobs(report) {
-    const files = [];
-    for (const [idx, pid] of photoIds(report).entries()) {
-      const url = await photoUrl(pid);
-      try {
-        const blob = await (await fetch(url)).blob();
-        const filename = `jagamarga-spot-${idx + 1}.jpg`;
-        files.push({
-          file: new File([blob], filename, { type: "image/jpeg" }),
-          blob,
-          filename,
-        });
-      } finally {
-        URL.revokeObjectURL(url);
-      }
-    }
-    return files;
-  }
-
-  async function copyReportText(text) {
-    try {
-      await navigator.clipboard.writeText(text);
-      setFeedback("Report text copied to clipboard.", "ok");
-    } catch {
-      setFeedback("Clipboard access was blocked. Select and copy the report text box manually.", "warn");
-    }
-  }
-
-  async function downloadReportPhotos(report) {
-    try {
-      const items = await fetchReportPhotoBlobs(report);
-      if (items.length === 0) {
-        setFeedback("No photos are linked to this report.", "warn");
-        return;
-      }
-      for (const item of items) {
-        const url = URL.createObjectURL(item.blob);
-        const link = document.createElement("a");
-        link.href = url;
-        link.download = item.filename;
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-      }
-      setFeedback(`Downloaded ${items.length} photo${items.length === 1 ? "" : "s"} for attachment.`, "ok");
-    } catch (error) {
-      setFeedback(`Could not download photo: ${error.message}`, "err");
-    }
-  }
-
-  async function shareReport(report) {
-    try {
-      const items = await fetchReportPhotoBlobs(report);
-      const files = items.map((x) => x.file);
-
-      if (navigator.canShare && files.length > 0 && navigator.canShare({ files })) {
-        await navigator.share({
-          title: `JagaMarga — ${report.authority.name}`,
-          text: report.text,
-          files,
-        });
-        setFeedback("Opened share sheet with report text and photo attachment.", "ok");
-        return;
-      }
-
-      if (navigator.share) {
-        await navigator.share({
-          title: `JagaMarga — ${report.authority.name}`,
-          text: report.text,
-        });
-        setFeedback("Shared report text. Use Download Photo to attach the image manually.", "warn");
-        return;
-      }
-
-      await copyReportText(report.text);
-      await downloadReportPhotos(report);
-      setFeedback(
-        "Web Share is unavailable on this browser. Report text was copied and photo downloaded.",
-        "warn",
-      );
-    } catch (error) {
-      if (error.name === "AbortError") return;
-      setFeedback(`Share failed: ${error.message}`, "err");
-    }
-  }
-
-  function createDeleteButton(report) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "btn btn-ghost btn-sm";
-    button.textContent = "Delete Report";
-    button.addEventListener("click", async () => {
-      if (!window.confirm(DELETE_REPORT_QUESTION)) return;
-      button.disabled = true;
-      try {
-        const { trip_deleted: tripDeleted } = await deleteReport(report.id);
-        const trip = currentTrip;
-        saveCachedReports(trip.id, loadCachedReports(trip.id).filter((r) => r.id !== report.id));
-        await onReportDeleted(trip, { tripDeleted });
-        setFeedback("The report, its spots and its photos were deleted.", "ok");
-      } catch (error) {
-        setFeedback(`Could not delete the report: ${error.message}`, "err");
-        button.disabled = false;
-      }
-    });
-    return button;
-  }
-
-  function renderCards() {
+  function renderList() {
     listEl.replaceChildren();
     if (reports.length === 0) {
       emptyEl.hidden = false;
@@ -147,25 +35,73 @@ export function initReport({ onReportsChanged, onReportDeleted, onStartNewTrip }
     }
     emptyEl.hidden = true;
 
-    for (const report of reports) {
-      const card = document.createElement("article");
-      card.className = `report-card${report.status === "sent" ? " is-sent" : ""}`;
+    const filtered = reports.filter((r) => {
+      if (activeFilter === "draft") return r.status !== "sent";
+      if (activeFilter === "sent") return r.status === "sent";
+      return true;
+    });
 
-      const head = document.createElement("div");
-      head.className = "report-card-head";
+    const tableWrap = document.createElement("div");
+    tableWrap.className = "manage-table-wrap";
 
-      const titleWrap = document.createElement("div");
-      titleWrap.style.minWidth = "0";
-      const title = document.createElement("h3");
-      title.className = "card-title";
-      title.textContent = report.authority.name ?? "Road Authority";
+    const head = document.createElement("div");
+    head.className = "manage-table-head is-reports";
+    head.innerHTML =
+      "<span>Road Authority</span><span>Spots</span><span>Channel</span><span>Status</span><span style='text-align:right'>Detail</span>";
 
-      const sub = document.createElement("p");
-      sub.className = "card-desc";
-      const certLabel = CERTAINTY_LABELS[report.authority.certainty] ?? report.authority.certainty;
+    const rowsEl = document.createElement("div");
+    rowsEl.className = "manage-table-rows";
+
+    if (filtered.length === 0) {
+      const emptyRow = document.createElement("div");
+      emptyRow.className = "empty-state";
+      emptyRow.style.padding = "1.25rem";
+      const p = document.createElement("p");
+      p.className = "card-desc";
+      p.style.margin = "0";
+      p.textContent = `No ${activeFilter} reports in this trip.`;
+      emptyRow.appendChild(p);
+      rowsEl.appendChild(emptyRow);
+      tableWrap.append(head, rowsEl);
+      listEl.appendChild(tableWrap);
+      return;
+    }
+
+    const paged = paginateItems(filtered, currentPage);
+    currentPage = paged.page;
+
+    for (const report of paged.slice) {
+      const primaryChannel = report.channels?.[0]?.name ?? report.channel_id ?? "SP4N-LAPOR";
       const spotCount = report.spot_ids.length;
-      sub.textContent = `${spotCount} spot${spotCount === 1 ? "" : "s"} (${certLabel})`;
-      titleWrap.append(title, sub);
+      const detailUrl = `/reports/detail/?id=${encodeURIComponent(report.id)}`;
+
+      const row = document.createElement("a");
+      row.href = detailUrl;
+      row.className = "manage-row is-reports manage-row-link";
+
+      const primary = document.createElement("div");
+      primary.className = "manage-row-primary";
+      const titleBox = document.createElement("div");
+      titleBox.style.minWidth = "0";
+      const title = document.createElement("span");
+      title.className = "manage-row-title";
+      title.textContent = report.authority.name ?? "Road Authority";
+      const sub = document.createElement("span");
+      sub.className = "manage-row-sub";
+      sub.textContent = CERTAINTY_LABELS[report.authority.certainty] ?? report.authority.certainty;
+      titleBox.append(title, sub);
+      primary.appendChild(titleBox);
+
+      const cells = document.createElement("div");
+      cells.className = "manage-row-cells";
+
+      const spotsPill = document.createElement("span");
+      spotsPill.className = "pill pill-neutral";
+      spotsPill.textContent = `${spotCount} spot${spotCount === 1 ? "" : "s"}`;
+
+      const channelText = document.createElement("span");
+      channelText.className = "manage-row-sub";
+      channelText.textContent = primaryChannel;
 
       const statusBadge = document.createElement("span");
       statusBadge.className = `pill ${report.status === "sent" ? "pill-ok" : "pill-warn"}`;
@@ -173,79 +109,38 @@ export function initReport({ onReportsChanged, onReportDeleted, onStartNewTrip }
         report.status === "sent"
           ? report.ticket
             ? `Sent (#${report.ticket})`
-            : "Sent (locked)"
-          : "Draft (editable)";
-      head.append(titleWrap, statusBadge);
+            : "Sent"
+          : "Draft";
 
-      const cardBody = document.createElement("div");
-      cardBody.className = "report-card-body";
+      const actionLabel = document.createElement("span");
+      actionLabel.className = "manage-row-action";
+      actionLabel.textContent = "Detail →";
 
-      const textBlock = document.createElement("pre");
-      textBlock.className = "report-text";
-      textBlock.textContent = report.text;
+      cells.append(spotsPill, channelText, statusBadge, actionLabel);
+      row.append(primary, cells);
 
-      const menu = createChannelMenu({
-        report,
-        photoCount: photoIds(report).length,
-        onSavePhotos: () => downloadReportPhotos(report),
-        onShare: () => shareReport(report),
-      });
+      if (onOpenDetail) {
+        row.addEventListener("click", (event) => {
+          if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+          event.preventDefault();
+          onOpenDetail(report.id);
+        });
+      }
 
-      cardBody.append(textBlock, menu);
-
-      const sentForm = document.createElement("form");
-      sentForm.className = "sent-form";
-
-      const ticketField = document.createElement("div");
-      ticketField.className = "field";
-
-      const ticketId = `ticket-${report.id}`;
-      const ticketLabel = document.createElement("label");
-      ticketLabel.className = "field-label";
-      ticketLabel.htmlFor = ticketId;
-      ticketLabel.textContent = "Ticket or reference number (optional)";
-
-      const ticketInput = document.createElement("input");
-      ticketInput.id = ticketId;
-      ticketInput.name = "ticket";
-      ticketInput.type = "text";
-      ticketInput.autocomplete = "off";
-      ticketInput.spellcheck = false;
-      ticketInput.className = "input";
-      ticketInput.maxLength = 100;
-      ticketInput.placeholder = "LAPOR-12345…";
-      ticketInput.value = report.ticket ?? "";
-      ticketField.append(ticketLabel, ticketInput);
-
-      const markBtn = document.createElement("button");
-      markBtn.type = "submit";
-      markBtn.className = report.status === "sent" ? "btn btn-secondary" : "btn btn-ok";
-      markBtn.textContent = report.status === "sent" ? "Update Ticket" : "Mark as Sent";
-
-      sentForm.addEventListener("submit", async (event) => {
-        event.preventDefault();
-        markBtn.disabled = true;
-        try {
-          const ticket = ticketInput.value.trim() || undefined;
-          const updated = await patchReport(report.id, { status: "sent", ticket });
-          const idx = reports.findIndex((r) => r.id === report.id);
-          if (idx !== -1) reports[idx] = updated;
-          if (currentTrip) saveCachedReports(currentTrip.id, reports);
-          setFeedback(`Marked report for ${report.authority.name} as sent.`, "ok");
-          renderCards();
-          await onReportsChanged?.({ markedSent: true, reports });
-        } catch (error) {
-          setFeedback(`Could not save status: ${error.message}`, "err");
-          markBtn.disabled = false;
-        }
-      });
-
-      sentForm.append(ticketField, markBtn);
-      cardBody.appendChild(sentForm);
-      if (report.status === "sent") cardBody.appendChild(createDeleteButton(report));
-      card.append(head, cardBody);
-      listEl.appendChild(card);
+      rowsEl.appendChild(row);
     }
+
+    tableWrap.append(head, rowsEl);
+    const pager = createPaginationBar({
+      ...paged,
+      label: "reports",
+      onPageChange: (nextPage) => {
+        currentPage = nextPage;
+        renderList();
+      },
+    });
+    if (pager) tableWrap.appendChild(pager);
+    listEl.appendChild(tableWrap);
   }
 
   async function syncReports(trip, { forceBuild = false } = {}) {
@@ -254,8 +149,9 @@ export function initReport({ onReportsChanged, onReportDeleted, onStartNewTrip }
 
     if (!trip) {
       reports = [];
+      if (btnRebuild) btnRebuild.hidden = true;
       emptyReasonEl.textContent = "Capture a photo and confirm at least one spot in Review first.";
-      renderCards();
+      renderList();
       return reports;
     }
 
@@ -269,29 +165,35 @@ export function initReport({ onReportsChanged, onReportDeleted, onStartNewTrip }
 
     if (unreadySpots.length > 0) {
       reports = sentReports;
-      emptyReasonEl.textContent = `${unreadySpots.length} confirmed spot${unreadySpots.length === 1 ? "" : "s"} still need a map pin or road answer in Review.`;
-      renderCards();
+      if (btnRebuild) btnRebuild.hidden = true;
+      emptyReasonEl.textContent = `${unreadySpots.length} confirmed spot${unreadySpots.length === 1 ? "" : "s"} still need a confirmed map pin in Review.`;
+      renderList();
       return reports;
     }
 
     if (confirmedEditable.length === 0) {
       reports = sentReports;
+      if (btnRebuild) btnRebuild.hidden = true;
       if (sentReports.length > 0 && forceBuild) {
         setFeedback("All confirmed spots in this trip are already marked as sent.", "ok");
       } else if (sentReports.length === 0) {
-        emptyReasonEl.textContent = "Confirm at least one spot in Review to generate ready-to-send reports.";
+        emptyReasonEl.textContent =
+          "Select a spot below to confirm severity and location pin, then press Confirm Spot.";
       }
-      renderCards();
+      renderList();
       return reports;
     }
 
-    btnRebuild.disabled = true;
+    if (btnRebuild) {
+      btnRebuild.hidden = false;
+      btnRebuild.disabled = true;
+    }
     try {
       const freshDrafts = await createReports(trip.id);
       const merged = [...sentReports, ...freshDrafts];
       reports = merged;
       saveCachedReports(trip.id, merged);
-      renderCards();
+      renderList();
       await onReportsChanged?.({ markedSent: false, reports });
       return reports;
     } catch (error) {
@@ -300,25 +202,47 @@ export function initReport({ onReportsChanged, onReportDeleted, onStartNewTrip }
         if (forceBuild) {
           setFeedback("All confirmed spots in this trip are already marked as sent.", "ok");
         }
-        renderCards();
+        renderList();
       } else {
         reports = [];
         emptyReasonEl.textContent = error.message;
-        renderCards();
+        renderList();
       }
       return reports;
     } finally {
-      btnRebuild.disabled = false;
+      if (btnRebuild) btnRebuild.disabled = false;
     }
   }
 
-  btnRebuild.addEventListener("click", () => {
+  for (const btn of filterBtns) {
+    btn.addEventListener("click", () => {
+      activeFilter = btn.dataset.reportFilter || "all";
+      currentPage = 1;
+      for (const b of filterBtns) {
+        const isAct = b === btn;
+        b.classList.toggle("is-active", isAct);
+        b.setAttribute("aria-pressed", String(isAct));
+      }
+      renderList();
+    });
+  }
+
+  const unsubResize = onTablePageSizeChange(() => {
+    if (reports.length > 0) renderList();
+  });
+
+  btnRebuild?.addEventListener("click", () => {
     if (currentTrip) syncReports(currentTrip, { forceBuild: true });
   });
 
-  btnNewTrip.addEventListener("click", () => {
+  btnNewTrip?.addEventListener("click", () => {
     onStartNewTrip?.();
   });
 
-  return { syncReports };
+  return {
+    syncReports,
+    destroy() {
+      unsubResize();
+    },
+  };
 }

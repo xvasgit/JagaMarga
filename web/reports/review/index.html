@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#ffffff" />
+    <title>Review &amp; Confirm Spots — JagaMarga</title>
+    <link rel="icon" href="data:," />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="preconnect" href="https://unpkg.com" />
+    <link rel="preconnect" href="https://tile.openstreetmap.org" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Lexend:wght@500;600;700&family=Source+Sans+3:wght@400;500;600;700&display=swap"
+    />
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+      crossorigin=""
+    />
+    <link rel="stylesheet" href="/styles/tokens.css" />
+    <link rel="stylesheet" href="/styles/base.css" />
+    <link rel="stylesheet" href="/styles/views.css" />
+  </head>
+  <body>
+    <a href="#main-content" class="skip-link">Skip to main content</a>
+    <div class="app-shell">
+      <div id="shell-header"></div>
+
+      <main id="main-content" class="main-content is-full-bleed" tabindex="-1">
+        <!-- Full-bleed Civic Teal Top Context Band -->
+        <section class="page-band" aria-labelledby="review-page-heading">
+          <div class="page-band-inner">
+            <div class="flow-bar">
+              <ol class="flow-steps" aria-label="Reporting workflow">
+                <li class="flow-step is-done">
+                  <a href="/capture/" class="flow-step-link">
+                    <span class="flow-step-num">1</span>
+                    <span>Capture</span>
+                  </a>
+                </li>
+                <li class="flow-step is-current">
+                  <a href="/reports/review/" class="flow-step-link" aria-current="step">
+                    <span class="flow-step-num">2</span>
+                    <span>Review &amp; Mark</span>
+                  </a>
+                </li>
+                <li class="flow-step">
+                  <a href="/reports/" class="flow-step-link">
+                    <span class="flow-step-num">3</span>
+                    <span>My Reports</span>
+                  </a>
+                </li>
+              </ol>
+
+              <span id="review-trip-owner" class="scope-chip is-private">
+                <span class="scope-chip-dot" aria-hidden="true"></span>
+                <span>Your Device Trip</span>
+              </span>
+            </div>
+
+            <header class="view-header">
+              <div>
+                <h1 id="review-page-heading" class="view-title">Review &amp; Confirm Pothole Spots</h1>
+                <p class="view-desc">
+                  Mark missed potholes manually, choose severity, confirm the map pin location, and
+                  confirm each pothole spot before sending reports.
+                </p>
+              </div>
+              <div class="header-actions">
+                <a href="/reports/" class="btn btn-ghost btn-sm">
+                  &larr; Back to My Reports
+                </a>
+                <button type="button" id="btn-open-manual" class="btn btn-accent" hidden>
+                  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M11 11V5h2v6h6v2h-6v6h-2v-6H5v-2h6Z" fill="currentColor" />
+                  </svg>
+                  <span>Mark Pothole Manually</span>
+                </button>
+                <button type="button" id="btn-retry-analysis" class="btn btn-secondary btn-sm" hidden>
+                  Retry Analysis
+                </button>
+              </div>
+            </header>
+          </div>
+        </section>
+
+        <div class="page-body">
+          <div id="review-empty" class="card empty-state" hidden>
+            <p class="empty-title">No active trip on this device yet</p>
+            <p class="card-desc">
+              Capture a road photo or video first, then return here to review detections and mark
+              potholes manually.
+            </p>
+            <a href="/capture/" class="btn btn-accent">Report a Pothole</a>
+          </div>
+
+          <div id="review-content" class="review-stack" hidden>
+            <section id="trip-summary" class="trip-metrics-strip" aria-label="Trip status summary" hidden></section>
+
+            <div
+              id="review-feedback"
+              class="status-strip"
+              role="status"
+              aria-live="polite"
+              hidden
+            ></div>
+
+            <!-- Manual Pothole Marking Studio -->
+            <section id="manual-panel" class="card manual-panel" aria-labelledby="manual-heading" hidden>
+              <div id="manual-reason-banner" class="manual-reason-banner" role="status" hidden>
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1 15h-2v-6h2v6Zm0-8h-2V7h2v2Z"
+                    fill="currentColor"
+                  />
+                </svg>
+                <div class="manual-reason-copy">
+                  <strong id="manual-reason-title">Why mark potholes manually?</strong>
+                  <span id="manual-reason-desc">
+                    Small or distant potholes can be missed by automatic detection. Tap or drag on
+                    the photo below to mark each pothole yourself.
+                  </span>
+                </div>
+              </div>
+
+              <div class="card-row manual-panel-head">
+                <div>
+                  <h2 id="manual-heading" class="card-title">Mark Potholes Manually</h2>
+                  <p class="card-desc">
+                    Tap directly on a pothole or drag to draw a box around it. You can add multiple
+                    potholes on the same photo before closing.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  id="btn-toggle-manual-collapse"
+                  class="btn btn-sm btn-ghost"
+                  aria-expanded="true"
+                  aria-controls="manual-panel-body"
+                >
+                  Hide
+                </button>
+              </div>
+
+              <div id="manual-panel-body" class="manual-grid">
+                <div>
+                  <div id="manual-photo-select-wrap" class="field" hidden>
+                    <label class="field-label" for="manual-photo-select">Trip photo</label>
+                    <select id="manual-photo-select" name="manual_photo" class="input"></select>
+                  </div>
+
+                  <div class="mark-stage-shell">
+                    <div
+                      id="manual-stage"
+                      class="mark-stage"
+                      tabindex="0"
+                      role="application"
+                      aria-label="Road photo marking canvas. Press Enter to place a centered box, arrow keys to move, plus or minus to resize."
+                    >
+                      <img
+                        id="manual-img"
+                        width="960"
+                        height="720"
+                        alt="Road photo for marking a pothole"
+                      />
+                      <svg
+                        id="manual-svg"
+                        class="bbox-layer"
+                        viewBox="0 0 1 1"
+                        preserveAspectRatio="none"
+                        aria-hidden="true"
+                      ></svg>
+                    </div>
+                  </div>
+
+                  <div class="manual-kbd-bar">
+                    <button type="button" id="btn-center-manual-box" class="btn btn-sm btn-secondary">
+                      Place Centered Box
+                    </button>
+                    <p id="manual-box-hint" class="helper-text" style="margin: 0">
+                      Tap anywhere on the photo to place a box, or drag to resize it.
+                    </p>
+                  </div>
+                </div>
+
+                <div class="manual-controls">
+                  <div class="field">
+                    <span id="manual-sev-label" class="field-label">Severity (you decide)</span>
+                    <div
+                      id="manual-severity-group"
+                      class="severity-grid"
+                      role="radiogroup"
+                      aria-labelledby="manual-sev-label"
+                    >
+                      <button
+                        type="button"
+                        class="sev-chip"
+                        role="radio"
+                        aria-checked="false"
+                        data-severity="minor"
+                      >
+                        <strong>Minor</strong>
+                        <span>Small surface break, easy to avoid</span>
+                      </button>
+                      <button
+                        type="button"
+                        class="sev-chip is-selected"
+                        role="radio"
+                        aria-checked="true"
+                        data-severity="moderate"
+                      >
+                        <strong>Moderate</strong>
+                        <span>Visible depression; drivers slow down</span>
+                      </button>
+                      <button
+                        type="button"
+                        class="sev-chip"
+                        role="radio"
+                        aria-checked="false"
+                        data-severity="severe"
+                      >
+                        <strong>Severe</strong>
+                        <span>Deep or lane-wide hazard; hard to avoid</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div class="action-row manual-action-row">
+                    <button type="button" id="btn-delete-manual-photo" class="btn btn-danger">
+                      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                        <path
+                          d="M9 3h6l1 2h4v2H4V5h4l1-2Zm1 6h2v9h-2V9Zm4 0h2v9h-2V9ZM6 7h12l-1 13a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2L6 7Z"
+                          fill="currentColor"
+                        />
+                      </svg>
+                      <span>Delete Photo</span>
+                    </button>
+                    <button type="button" id="btn-close-manual" class="btn btn-secondary">
+                      Close Marking
+                    </button>
+                    <button type="button" id="btn-clear-manual-box" class="btn btn-ghost">
+                      Reset Box
+                    </button>
+                    <button type="button" id="btn-save-manual-spot" class="btn btn-primary" disabled>
+                      Add Pothole Spot
+                    </button>
+                  </div>
+                  <p id="manual-delete-locked-note" class="helper-text" hidden>
+                    This photo is part of a sent report. Delete the report in My Reports to remove
+                    its photo as well.
+                  </p>
+                </div>
+              </div>
+            </section>
+
+            <div class="section-subhead">
+              <div>
+                <h2 class="subsection-title">Detected &amp; Marked Spots</h2>
+                <p id="review-readiness-summary" class="helper-text" style="margin: 0"></p>
+              </div>
+              <div class="header-actions">
+                <button type="button" id="btn-refresh-trip" class="btn btn-ghost btn-sm" hidden>
+                  Refresh
+                </button>
+                <a href="/reports/" id="btn-proceed-reports" class="btn btn-primary btn-sm" hidden>
+                  View Official Reports &rarr;
+                </a>
+              </div>
+            </div>
+
+            <div id="spots-list" class="spots-grid"></div>
+          </div>
+        </div>
+      </main>
+
+      <div id="shell-mobile-nav"></div>
+    </div>
+
+    <script
+      defer
+      src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+      integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+      crossorigin=""
+    ></script>
+    <script type="module" src="/reports/review/page.js"></script>
+  </body>
+</html>

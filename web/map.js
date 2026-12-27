@@ -3,7 +3,9 @@
 // synced to URL query parameters, prefers-reduced-motion panning, and safe DOM-only popups.
 
 import { getMap } from "./api.js";
-import { DEFAULT_MAP_CENTER, NOT_CONFIRMED_BY_AI, renderSkeletonCards } from "./lib/dom.js";
+import { createFilterDropdown } from "./components/filter-dropdown.js";
+import { createErrorCard, DEFAULT_MAP_CENTER, NOT_CONFIRMED_BY_AI, prefersReducedMotion } from "./lib/dom.js";
+import { renderMapListSkeleton } from "./lib/skeletons.js";
 
 const SEVERITY_COLORS = {
   severe: "#b91c1c",
@@ -39,6 +41,7 @@ function syncFiltersToUrl({ severity, authority, query }) {
 
 export function initPublicMap({ onSpotsLoaded } = {}) {
   const canvasEl = document.getElementById("public-map-canvas");
+  const btnMapLock = document.getElementById("btn-toggle-map-lock");
   const listEl = document.getElementById("public-map-list");
   const countEl = document.getElementById("map-count");
   const btnRefresh = document.getElementById("btn-refresh-map");
@@ -54,9 +57,6 @@ export function initPublicMap({ onSpotsLoaded } = {}) {
   const authoritySelectEl = document.getElementById("filter-authority");
   const searchInputEl = document.getElementById("filter-search");
 
-  const prefersReducedMotion = () =>
-    window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
-
   const initial = readInitialFilters();
   let map = null;
   let markerLayer = null;
@@ -65,17 +65,42 @@ export function initPublicMap({ onSpotsLoaded } = {}) {
   let activeAuthority = initial.authority;
   let searchQuery = initial.query;
   let markerById = new Map();
-  let filterMenuOpen = false;
+  let mapInteractive = false;
+  let destroyed = false;
 
-  function setFilterMenuOpen(open, { restoreFocus = false } = {}) {
-    if (!manualFilterMenu || !btnManualFilter) return;
-    filterMenuOpen = open;
-    manualFilterMenu.hidden = !open;
-    btnManualFilter.setAttribute("aria-expanded", String(open));
-    if (open) {
-      severitySelectEl?.focus();
-    } else if (restoreFocus) {
-      btnManualFilter.focus();
+  const filterDropdown = createFilterDropdown({
+    triggerBtn: btnManualFilter,
+    menuEl: manualFilterMenu,
+    closeBtn: btnCloseFilter,
+    applyBtn: btnApplyFilter,
+    focusOnOpen: severitySelectEl,
+  });
+
+  function setMapInteractive(enabled) {
+    mapInteractive = enabled;
+    canvasEl?.classList.toggle("is-map-locked", !enabled);
+    if (map) {
+      if (enabled) {
+        map.dragging.enable();
+        map.touchZoom.enable();
+        map.scrollWheelZoom.enable();
+        map.doubleClickZoom.enable();
+        map.boxZoom.enable();
+      } else {
+        map.dragging.disable();
+        map.touchZoom.disable();
+        map.scrollWheelZoom.disable();
+        map.doubleClickZoom.disable();
+        map.boxZoom.disable();
+      }
+    }
+    if (btnMapLock) {
+      btnMapLock.classList.toggle("is-unlocked", enabled);
+      btnMapLock.setAttribute("aria-pressed", String(enabled));
+      const labelEl = btnMapLock.querySelector("span");
+      if (labelEl) {
+        labelEl.textContent = enabled ? "Lock Map to Scroll" : "Move / Zoom Map";
+      }
     }
   }
 
@@ -129,15 +154,21 @@ export function initPublicMap({ onSpotsLoaded } = {}) {
       return false;
     }
 
-    map = window.L.map(canvasEl, { preferCanvas: true, keyboard: true }).setView(
-      DEFAULT_MAP_CENTER,
-      11,
-    );
+    map = window.L.map(canvasEl, {
+      preferCanvas: true,
+      keyboard: true,
+      dragging: false,
+      touchZoom: false,
+      scrollWheelZoom: false,
+      doubleClickZoom: false,
+      boxZoom: false,
+    }).setView(DEFAULT_MAP_CENTER, 11);
     window.L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
       attribution: "&copy; OpenStreetMap contributors",
       maxZoom: 19,
     }).addTo(map);
     markerLayer = window.L.layerGroup().addTo(map);
+    setMapInteractive(mapInteractive);
     setTimeout(() => map.invalidateSize(), 120);
     return true;
   }
@@ -319,18 +350,28 @@ export function initPublicMap({ onSpotsLoaded } = {}) {
     syncFilterControls();
     btnRefresh.disabled = true;
     countEl.textContent = "Loading confirmed spots…";
-    renderSkeletonCards(listEl, 4);
+    renderMapListSkeleton(listEl, 4);
     try {
-      allSpots = await getMap();
+      const spots = await getMap();
+      if (destroyed) return;
+      allSpots = spots;
       populateAuthorityOptions();
       syncFilterControls();
       onSpotsLoaded?.(allSpots);
       applyFilters();
     } catch (error) {
-      countEl.textContent = `Could not load map: ${error.message}`;
-      listEl.replaceChildren();
+      if (destroyed) return;
+      countEl.textContent = "Could not load map";
+      listEl.replaceChildren(
+        createErrorCard({
+          title: "Could not load road damage data",
+          message: error.message || "Check your connection or verify the API server is running.",
+          retryLabel: "Try Again",
+          onRetry: load,
+        }),
+      );
     } finally {
-      btnRefresh.disabled = false;
+      if (!destroyed) btnRefresh.disabled = false;
     }
   }
 
@@ -338,9 +379,6 @@ export function initPublicMap({ onSpotsLoaded } = {}) {
     btn.addEventListener("click", () => updateFilters({ severity: btn.dataset.mapFilter }));
   }
 
-  btnManualFilter?.addEventListener("click", () => setFilterMenuOpen(!filterMenuOpen));
-  btnCloseFilter?.addEventListener("click", () => setFilterMenuOpen(false, { restoreFocus: true }));
-  btnApplyFilter?.addEventListener("click", () => setFilterMenuOpen(false, { restoreFocus: true }));
   btnResetFilters?.addEventListener("click", resetAllFilters);
 
   severitySelectEl?.addEventListener("change", () =>
@@ -353,30 +391,25 @@ export function initPublicMap({ onSpotsLoaded } = {}) {
     updateFilters({ query: searchInputEl.value }),
   );
 
-  document.addEventListener("click", (event) => {
-    if (!filterMenuOpen) return;
-    if (
-      !manualFilterMenu.contains(event.target) &&
-      !btnManualFilter.contains(event.target)
-    ) {
-      setFilterMenuOpen(false);
-    }
-  });
-
-  document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && filterMenuOpen) {
-      event.preventDefault();
-      setFilterMenuOpen(false, { restoreFocus: true });
-    }
-  });
-
   btnRefresh.addEventListener("click", load);
+  btnMapLock?.addEventListener("click", () => setMapInteractive(!mapInteractive));
+  setMapInteractive(false);
   syncFilterControls();
 
   return {
     load,
     invalidate() {
       if (map) setTimeout(() => map.invalidateSize(), 100);
+    },
+    destroy() {
+      destroyed = true;
+      filterDropdown.destroy();
+      if (map) {
+        map.remove();
+        map = null;
+        markerLayer = null;
+      }
+      markerById.clear();
     },
   };
 }

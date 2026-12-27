@@ -53,7 +53,9 @@ export function uploadPhotos(tripId, photos) {
 // track: [{ t, lat, lon, accuracy_m }], t in epoch ms. Send [] without GPS.
 export const analyze = (tripId, track) => json("POST", `/trips/${tripId}/analyze`, { track });
 
-export const getTrip = (tripId) => json("GET", `/trips/${tripId}`);
+// token: optional, only for an earlier trip.
+export const getTrip = (tripId, token) =>
+  json("GET", `/trips/${tripId}`, undefined, token && { "X-Trip-Token": token });
 
 export async function waitForAnalysis(tripId, everyMs = 1000) {
   for (;;) {
@@ -91,8 +93,14 @@ export const adminDeleteSpot = (spotId, key) =>
 
 // Photos need the token, so <img src="/api/photos/..."> does not work. Use this instead,
 // and call URL.revokeObjectURL() when the image is no longer shown.
-export async function photoUrl(photoId) {
-  const response = await request("GET", `/photos/${photoId}`);
+// token: optional, only for a photo of an earlier trip.
+export async function photoUrl(photoId, token) {
+  const response = await request(
+    "GET",
+    `/photos/${photoId}`,
+    undefined,
+    token && { "X-Trip-Token": token },
+  );
   return URL.createObjectURL(await response.blob());
 }
 

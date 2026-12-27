@@ -8,6 +8,16 @@ export const CERTAINTY_PREFIX = {
   uncertain: "To be checked by the authority",
 };
 
+export const CERTAINTY_LABELS = {
+  matched: "Matched official data",
+  inferred: "Probable, not in official road data",
+  uncertain: "To be checked by the authority",
+};
+
+export function prefersReducedMotion() {
+  return window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+}
+
 // Public pages: a reported spot whose photo the server keeps private.
 export const NOT_CONFIRMED_BY_AI = "Reported, but not confirmed by the AI. Photo not shown.";
 
@@ -88,6 +98,60 @@ export function formatCoords(lat, lon, accuracyM) {
   if (accuracyM === 0) return `${lat.toFixed(5)}, ${lon.toFixed(5)} (pin placed manually)`;
   const acc = accuracyM != null ? ` (±${Math.round(accuracyM)} m)` : "";
   return `${lat.toFixed(5)}, ${lon.toFixed(5)}${acc}`;
+}
+
+export function createErrorCard({
+  title = "Something went wrong",
+  message = "Could not load data from the server.",
+  retryLabel = "Try Again",
+  onRetry,
+  secondaryHref,
+  secondaryLabel,
+} = {}) {
+  const card = document.createElement("div");
+  card.className = "card empty-state error-state-card";
+  card.setAttribute("role", "alert");
+
+  const iconWrap = document.createElement("span");
+  iconWrap.className = "error-state-icon";
+  iconWrap.setAttribute("aria-hidden", "true");
+  iconWrap.innerHTML =
+    '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">' +
+    '<path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1 11h-2V7h2v6Zm0 4h-2v-2h2v2Z" fill="currentColor"/>' +
+    "</svg>";
+
+  const heading = document.createElement("p");
+  heading.className = "empty-title";
+  heading.textContent = title;
+
+  const desc = document.createElement("p");
+  desc.className = "card-desc";
+  desc.textContent = message;
+
+  card.append(iconWrap, heading, desc);
+
+  if (onRetry || (secondaryHref && secondaryLabel)) {
+    const actions = document.createElement("div");
+    actions.className = "action-row";
+    if (onRetry) {
+      const retryBtn = document.createElement("button");
+      retryBtn.type = "button";
+      retryBtn.className = "btn btn-primary btn-sm";
+      retryBtn.textContent = retryLabel;
+      retryBtn.addEventListener("click", onRetry);
+      actions.appendChild(retryBtn);
+    }
+    if (secondaryHref && secondaryLabel) {
+      const link = document.createElement("a");
+      link.href = secondaryHref;
+      link.className = "btn btn-ghost btn-sm";
+      link.textContent = secondaryLabel;
+      actions.appendChild(link);
+    }
+    card.appendChild(actions);
+  }
+
+  return card;
 }
 
 export function createBboxSvg(boxes, isManual = false) {

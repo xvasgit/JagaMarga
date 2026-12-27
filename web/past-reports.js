@@ -1,92 +1,119 @@
-// Sent reports of earlier trips on this phone, so the reporter can still delete them.
+// Sent reports of earlier trips on this phone, rendered as a clean clickable table.
+// Clicking any row opens the dedicated Report Detail page (/reports/detail/?id=...&trip=...).
 
-import { deleteReport } from "./api.js";
-import { DELETE_REPORT_QUESTION } from "./lib/dom.js";
 import {
-  forgetTrip,
-  loadCachedReports,
-  rememberedTrips,
-  saveCachedReports,
-} from "./lib/storage.js";
+  createPaginationBar,
+  onTablePageSizeChange,
+  paginateItems,
+} from "./components/pagination.js";
+import { loadCachedReports, rememberedTrips } from "./lib/storage.js";
 
-export function initPastReports() {
+export function initPastReports({ onOpenDetail } = {}) {
   const sectionEl = document.getElementById("past-reports");
   const listEl = document.getElementById("past-reports-list");
   const statusEl = document.getElementById("past-reports-status");
 
-  function createCard(trip, report) {
-    const card = document.createElement("article");
-    card.className = "report-card is-sent";
-
-    const head = document.createElement("div");
-    head.className = "report-card-head";
-    const title = document.createElement("h3");
-    title.className = "card-title";
-    title.textContent = report.authority.name ?? "Road Authority";
-    const badge = document.createElement("span");
-    badge.className = "pill pill-ok";
-    badge.textContent = report.ticket ? `Sent (#${report.ticket})` : "Sent";
-    head.append(title, badge);
-
-    const body = document.createElement("div");
-    body.className = "report-card-body";
-    const details = document.createElement("details");
-    const summary = document.createElement("summary");
-    summary.textContent = "Show report text";
-    const text = document.createElement("pre");
-    text.className = "report-text";
-    text.textContent = report.text;
-    details.append(summary, text);
-
-    const deleteBtn = document.createElement("button");
-    deleteBtn.type = "button";
-    deleteBtn.className = "btn btn-ghost btn-sm";
-    deleteBtn.textContent = "Delete Report";
-    deleteBtn.addEventListener("click", async () => {
-      if (!window.confirm(DELETE_REPORT_QUESTION)) return;
-      deleteBtn.disabled = true;
-      try {
-        await deleteReport(report.id, trip.token);
-      } catch (error) {
-        // 404: it is already gone from the server, for example removed by the admin.
-        if (error.status !== 404) {
-          statusEl.textContent = `Could not delete the report: ${error.message}`;
-          deleteBtn.disabled = false;
-          return;
-        }
-      }
-      const kept = loadCachedReports(trip.trip_id).filter((r) => r.id !== report.id);
-      if (kept.some((r) => r.status === "sent")) saveCachedReports(trip.trip_id, kept);
-      else forgetTrip(trip.trip_id);
-      statusEl.textContent = "The report, its spots and its photos were deleted.";
-      renderCards();
-    });
-
-    body.append(details, deleteBtn);
-    card.append(head, body);
-    return card;
-  }
-
   let activeTripId = null;
+  let currentPage = 1;
 
   function renderCards() {
-    const cards = rememberedTrips()
+    const entries = rememberedTrips()
       .filter((trip) => trip.trip_id !== activeTripId)
       .reverse()
       .flatMap((trip) =>
         loadCachedReports(trip.trip_id)
           .filter((report) => report.status === "sent")
-          .map((report) => createCard(trip, report)),
+          .map((report) => ({ trip, report })),
       );
-    listEl.replaceChildren(...cards);
-    sectionEl.hidden = cards.length === 0 && !statusEl.textContent;
+
+    listEl.replaceChildren();
+    sectionEl.hidden = entries.length === 0 && !statusEl.textContent;
+    if (entries.length === 0) return;
+
+    const tableWrap = document.createElement("div");
+    tableWrap.className = "manage-table-wrap";
+
+    const head = document.createElement("div");
+    head.className = "manage-table-head is-reports";
+    head.innerHTML =
+      "<span>Road Authority</span><span>Spots</span><span>Trip</span><span>Status</span><span style='text-align:right'>Detail</span>";
+
+    const rowsEl = document.createElement("div");
+    rowsEl.className = "manage-table-rows";
+
+    const paged = paginateItems(entries, currentPage);
+    currentPage = paged.page;
+
+    for (const { trip, report } of paged.slice) {
+      const spotCount = report.spot_ids?.length ?? 0;
+      const detailUrl = `/reports/detail/?id=${encodeURIComponent(report.id)}&trip=${encodeURIComponent(trip.trip_id)}`;
+
+      const row = document.createElement("a");
+      row.href = detailUrl;
+      row.className = "manage-row is-reports manage-row-link";
+
+      const primary = document.createElement("div");
+      primary.className = "manage-row-primary";
+      const title = document.createElement("span");
+      title.className = "manage-row-title";
+      title.textContent = report.authority.name ?? "Road Authority";
+      primary.appendChild(title);
+
+      const cells = document.createElement("div");
+      cells.className = "manage-row-cells";
+
+      const spotsPill = document.createElement("span");
+      spotsPill.className = "pill pill-neutral";
+      spotsPill.textContent = `${spotCount} spot${spotCount === 1 ? "" : "s"}`;
+
+      const tripText = document.createElement("span");
+      tripText.className = "manage-row-sub coord-mono";
+      tripText.textContent = `#${trip.trip_id.slice(0, 8)}`;
+
+      const statusBadge = document.createElement("span");
+      statusBadge.className = "pill pill-ok";
+      statusBadge.textContent = report.ticket ? `Sent (#${report.ticket})` : "Sent";
+
+      const actionLabel = document.createElement("span");
+      actionLabel.className = "manage-row-action";
+      actionLabel.textContent = "Detail →";
+
+      cells.append(spotsPill, tripText, statusBadge, actionLabel);
+      row.append(primary, cells);
+
+      if (onOpenDetail) {
+        row.addEventListener("click", (event) => {
+          if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+          event.preventDefault();
+          onOpenDetail(report.id, trip.trip_id);
+        });
+      }
+
+      rowsEl.appendChild(row);
+    }
+
+    tableWrap.append(head, rowsEl);
+    const pager = createPaginationBar({
+      ...paged,
+      label: "past reports",
+      onPageChange: (nextPage) => {
+        currentPage = nextPage;
+        renderCards();
+      },
+    });
+    if (pager) tableWrap.appendChild(pager);
+    listEl.appendChild(tableWrap);
   }
 
+  const unsubResize = onTablePageSizeChange(() => renderCards());
+
   return {
-    // The active trip is left out: its reports are in the workspace above.
     render(tripId) {
       activeTripId = tripId ?? null;
       renderCards();
+    },
+    destroy() {
+      unsubResize();
     },
   };
 }
