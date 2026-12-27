@@ -16,6 +16,27 @@ Does a real pothole on the road become a report that is ready to send?
 
 [`results.json`](results.json) lists the outcome for each pothole.
 
+## Screenshots
+
+From another run at Jalan Rawa Simprug IV, later on the same day. Not part of the result above.
+
+**1. Record the road**
+
+![Record](image/01-capture.jpeg)
+
+**2. The AI marks the damage** (the box at the top right is wrong: it shows the edge of the road)
+
+![Detect](image/02-detection.jpeg)
+
+**3. The app finds the authority**
+
+![Authority](image/03-authority.jpeg)
+
+**4. The user picks a channel**
+
+![Report](image/04-report.jpeg)
+
+
 ## Method
 
 - **When and who:** Razqa, on 27 December 2026.
